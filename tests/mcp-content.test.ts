@@ -13,6 +13,13 @@ test('MCP attachments list and preview use key-bound metadata and signed URL wit
  assert.equal((await attachmentBytes(session,'TEST-1','123',0)).base64,'AQID');
  await attachmentBytes(session,'TEST-1','123',0);assert.equal(calls,1);content.close();
 });
+test('MCP lists no attachments when Jira omits the empty attachment field',async()=>{
+ for(const data of [{key:'TEST-1',fields:{}},{key:'TEST-1'}]){
+  const empty:McpContentReader={verifiedBinding:()=>binding,readContentTool:async()=>({data})};
+  const content=mcpContent((async()=>{throw Error('no download expected');}) as typeof fetch);
+  assert.deepEqual((await attachmentList(content.session(empty,site,'TEST-1'),'TEST-1')).files,[]);content.close();
+ }
+});
 test('MCP rejects unrelated attachments, arbitrary URLs and writes',async()=>{
  const content=mcpContent(async()=>{throw Error('must not fetch');});
  const session=content.session(reader('https://127.0.0.1/private'),site,'TEST-1');

@@ -19,6 +19,9 @@ export function mediaUploadRequest(command:string,filename:string,bytes:Buffer){
  for(let i=0;i<tokens.length;i++){
   const flag=tokens[i];
   if(['--silent','--show-error','--fail','-s','-S','-sS','-f'].includes(flag))continue;
+  // Atlassian's real command includes --location. Accept it but never follow redirects: the request
+  // keeps redirect:'error', so the bearer token can only ever reach the validated media host.
+  if(['--location','-L'].includes(flag))continue;
   if(['--request','-X'].includes(flag)){if(method)throw unsupported();method=tokens[++i];continue;}
   if(['--header','-H'].includes(flag)){
    const match=/^([^:]+):\s*(.*)$/.exec(tokens[++i]??'');if(!match)throw unsupported();
@@ -27,6 +30,8 @@ export function mediaUploadRequest(command:string,filename:string,bytes:Buffer){
    if(key==='authorization'){if(!/^Bearer [A-Za-z0-9._~+/=-]+$/.test(value))throw unsupported();}
    else if(key==='accept'){if(value!=='application/json')throw unsupported();}
    else if(key==='content-type'){if(!['application/octet-stream','multipart/form-data'].includes(value))throw unsupported();}
+   // Atlassian's real command identifies the client with X-Client-Id. Allow only a plain token value.
+   else if(key==='x-client-id'){if(!/^[A-Za-z0-9._~+/=-]{1,512}$/.test(value))throw unsupported();}
    else throw unsupported();headers[key]=value;continue;
   }
   if(['--form','-F','--data-binary'].includes(flag)){
