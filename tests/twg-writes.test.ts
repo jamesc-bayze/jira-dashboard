@@ -28,7 +28,7 @@ function harness(){
   if(command==='jira.workitem.comment.query')return JSON.stringify({apiVersion:'v2',command,data:state.missing?[]:[{...comment,visibility:state.visibility,jsdPublic:!state.internal}],pageInfo:{hasNextPage:false,nextCursor:null}});
   if(command==='jira.workitem.comment.create'){if(state.failWrite)throw Error('synthetic private diagnostic');return envelope(comment);}
   if(command==='jira.workitem.attachment.upload'){
-   uploadPath=a[a.indexOf('--file')+1];assert.equal((await readFile(uploadPath)).toString(),'abc');assert.equal((await stat(uploadPath)).mode&0o777,0o600);
+   uploadPath=a[a.indexOf('--file')+1];assert.equal((await readFile(uploadPath)).toString(),'abc');if(process.platform!=='win32')assert.equal((await stat(uploadPath)).mode&0o777,0o600); // Windows reports no POSIX mode bits.
    if(state.failWrite)throw Error('synthetic private diagnostic');return envelope([attachment]);
   }
   throw Error('Unexpected command '+command);

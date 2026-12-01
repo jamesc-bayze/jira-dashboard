@@ -1,7 +1,10 @@
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
-const [pack]=JSON.parse(execFileSync('npm',['pack','--dry-run','--json','--ignore-scripts'],{encoding:'utf8'}));
+// npm is npm.cmd on Windows, which Node cannot launch without a shell; the command line is constant.
+const [pack]=JSON.parse(process.platform==='win32'
+ ?execFileSync('cmd.exe',['/d','/s','/c','npm pack --dry-run --json --ignore-scripts'],{encoding:'utf8',windowsHide:true})
+ :execFileSync('npm',['pack','--dry-run','--json','--ignore-scripts'],{encoding:'utf8'}));
 const files=pack.files.map(file=>file.path);
 const manifest=JSON.parse(readFileSync('paseo-plugin.json','utf8'));
 // Paseo only loads imported modules within client/, server/ and shared/.

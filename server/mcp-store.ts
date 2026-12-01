@@ -1,6 +1,7 @@
 import type {EntryOptions} from '@napi-rs/keyring';
 import {createHash} from 'node:crypto';
 import {keyringHelperEntry} from './mcp-keyring-helper';
+import {chunkedEntry} from './keyring-chunks';
 import {z} from 'zod';
 import {OAuthClientInformationSchema, OAuthTokensSchema} from '@modelcontextprotocol/sdk/shared/auth.js';
 import {mcpSiteOrigin} from './mcp-binding';
@@ -58,11 +59,14 @@ export function credentialAccount(hostId: string, site: string) {
 
 /** Lazy helper: importing plugin code never loads native code or accesses the keychain. */
 export async function createMcpCredentialStore(hostId: string, site: string,
-  load?: () => Promise<{Entry: new (service: string, account: string, options?: EntryOptions) => KeyringEntry}>): Promise<McpCredentialStore> {
+  load?: () => Promise<{Entry: new (service: string, account: string, options?: EntryOptions) => KeyringEntry}>,
+  platform: NodeJS.Platform = process.platform): Promise<McpCredentialStore> {
   const account = credentialAccount(hostId, site);
   try {
-    const entry=load?new (await load()).Entry('paseo-jira-dashboard.mcp-v2',account,{linux:{store:'secret-service'}})
-      :keyringHelperEntry('paseo-jira-dashboard.mcp-v2',account);
+    const loaded=load?(await load()).Entry:undefined;
+    const make=(name:string)=>loaded?new loaded('paseo-jira-dashboard.mcp-v2',name,{linux:{store:'secret-service'}})
+      :keyringHelperEntry('paseo-jira-dashboard.mcp-v2',name);
+    const entry=platform==='win32'?chunkedEntry(make,account):make(account);
     return credentialStore(entry, site);
   } catch {throw storeError();}
 }
