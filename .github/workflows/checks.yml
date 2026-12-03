@@ -37,7 +37,7 @@ jobs:
   paseo-015:
     name: SDK compatibility · Paseo 0.15.2
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -80,6 +80,14 @@ jobs:
       - name: Check Paseo 0.18.1
         run: npm run check
       - name: Browser tests on Paseo 0.18.1
+        run: npm run test:ui
+      - name: Restore locked dependencies before Paseo 0.19 verification
+        run: npm ci
+      - name: Install exact Paseo 0.19.0 SDKs
+        run: npm install --no-save --ignore-scripts @getpaseo/plugin@0.19.0 @getpaseo/client@0.19.0
+      - name: Check Paseo 0.19.0
+        run: npm run check
+      - name: Browser tests on Paseo 0.19.0
         run: npm run test:ui
       - uses: actions/upload-artifact@v4
         if: failure()

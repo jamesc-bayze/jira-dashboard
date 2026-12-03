@@ -8,6 +8,15 @@ This file is the source of truth for tracking progress.
 
 Baseline reviewed 2026-11-03: 83 Node tests, 33 Chrome component/capture tests, and both type checks passed; 118 Git candidate files audited; 68 package files checked. Checked means the stated task is complete; partial coverage stays unchecked. Initial Git commit and public release are separate milestones. Do not publish, select a license, or bump the version without the user's direction.
 
+## 1.4.4 compatibility release (2026-12-03)
+
+- [x] Confirm published baseline 1.4.3 and stable installed app/daemon 0.19.0; increment exactly one patch to 1.4.4.
+- [x] Verify unchanged source against exact 0.19.0 SDKs and demonstrate old-range rejection followed by isolated activation/reload and desktop checks. Preserve the running daily installation and all three transports.
+- [x] Synchronize versions, supported range and documentation; retain older CI checks and add exact 0.19.0 coverage. Refresh compatible transitive security dependencies; full audit reports zero vulnerabilities.
+- [x] Verify both typechecks, 328 backend tests and 279 browser tests on minimum and exact target SDKs; 15 release-verifier tests pass. Production-only tarball builds, activates and reloads; settings persistence passes. Final artifact: 155 files, 2024855 bytes; SHA-256 `ae80ef0dae233d792d6531bed79cfeb9d69467bf4d6b66ef5c900efdb9daf69b`. Evidence: `/tmp/jira-1.4.4-candidate`.
+- [ ] Merge green PR and verify exact main before tagging.
+- [ ] Publish stable GitHub release and exact npm artifact through OIDC; verify downloaded bytes and fresh isolated installation. Record outcomes externally; directory waiting is excluded by the maintainer.
+
 ## 1.4.3 compatibility release (2026-11-27)
 
 - [x] Confirm published baseline 1.4.2, installed/stable Paseo 0.18.1 and full skill authorization; increment only the patch to 1.4.3.

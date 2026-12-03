@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.4
+
+- Support Paseo 0.19.x, verified against exact 0.19.0 SDKs and an isolated daemon and desktop profile. Preserve 0.14.x through 0.18.x compatibility and the locked 0.14.0 minimum SDK.
+- Add full 0.19.0 checks to the existing compatibility CI job while retaining earlier checks and required job names.
+- Refresh compatible transitive dependencies: cross-spawn, ws and terser, addressing newly reported security advisories.
+
+All three Jira connection methods remain supported. No application behavior or screenshots changed.
+
 ## 1.4.3
 
 - Support Paseo 0.18.x, verified against exact 0.18.1 SDKs and an isolated 0.18.1 daemon and desktop profile. Preserve 0.14.x through 0.17.x compatibility.

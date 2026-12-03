@@ -1,8 +1,12 @@
 # Jira Sprint Workspace — agent handoff
 
-Updated: 2026-11-22. Current continuation brief; implementation detail lives in the linked implementation, specification and design documents.
+Updated: 2026-12-03. Current continuation brief; implementation detail lives in the linked implementation, specification and design documents.
 
 Settings Save connection and Save mappings now stay disabled until their respective values differ from saved settings, and disable again after reverting or successful saving. Prefilled new mappings count as unsaved changes; failed saves retain editable drafts. Mock browser coverage includes all three connection methods and desktop/mobile mapping edits.
+
+## 1.4.4 compatibility release
+
+The maintainer invoked `update-paseo-plugin` on 2026-12-03. Published baseline is 1.4.3; candidate is exactly patch +1, 1.4.4. Support extends to `>=0.14.0 <0.20.0` with exact 0.19.0 SDK/runtime verification and previous CI coverage retained. Compatible transitive security updates are included; all three Jira transports remain. Preserve the running daily Paseo daemon and its installation. Runtime checks use a separate daemon home and desktop profile. No live Jira writes. The maintainer excludes waiting for the directory PR/deployment. Require green PR and exact-main checks, identical release artifact, OIDC publication and a fresh isolated npm installation. Record final publication evidence in mutable GitHub release notes.
 
 ## 1.4.3 compatibility release
 

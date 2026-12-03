@@ -1,5 +1,13 @@
 # Testing Jira Sprint Workspace
 
+## 1.4.4 / Paseo 0.19.0 verification — 2026-12-03
+
+Both the locked 0.14.0 SDK baseline and exact plugin/client SDK 0.19.0 pass both typechecks and 328 backend tests. Both pass all 279 browser tests across 30 specs. CI retains 0.15.0 typechecks and full 0.15.2/0.16.0/0.17.1/0.18.1 coverage and adds full 0.19.0 checks without renaming required jobs. All three Jira connection methods remain covered.
+
+The original `<0.19.0` range rejected installation on an isolated 0.19.0 daemon. A production-prepared copy with the wider range activated and reloaded. A separate desktop profile rendered dashboard setup, expanded project mappings and all connection methods. Missing synthetic credentials returned the expected error before contacting Jira; MCP host-browser confirmation and write permission remained off. No live Jira writes or daily installation changes were made. The daily daemon stayed running. The production-only candidate activated and reloaded; saved appearance preferences survived replacement and were restored after verification. Existing screenshots remain representative.
+
+The initial target-SDK browser run had one attachment-tooltip visibility failure; the focused 18-test rerun and final full 279-test run passed. Compatible locked transitive updates to cross-spawn, ws and terser clear the newly reported audit findings. Both production and full dependency audits report zero vulnerabilities; all 15 release-verifier tests pass. Final artifact identity and publication evidence are recorded outside the package in the release checklist and GitHub release. Directory PR/deployment waiting is excluded by the maintainer.
+
 ## 1.4.3 / Paseo 0.18.1 verification
 
 The unchanged source passed both typechecks, 328 backend tests and all 279 browser tests across 30 specs using exact plugin/client SDK 0.18.1 in a separate checkout. The locked 0.14.0 baseline also passed full source/package checks. CI retains 0.15.0 typechecks and full 0.15.2/0.16.0/0.17.1 checks and adds full 0.18.1 verification without renaming required jobs.
@@ -282,7 +290,7 @@ Prepared after UI/media PR #39 merged with all four checks green. Package, shrin
 
 ## CI coverage
 
-The required checks are **Build, tests & package · Paseo 0.14.0**, **SDK compatibility · Paseo 0.15.2**, and **Secret scan · source & history**. The baseline runs the locked SDK, release-tool tests, clean extracted package build, full checks and browser tests. Compatibility first runs both typechecks against exact 0.15.0 SDKs, restores locked dependencies, runs the full suite against exact 0.15.2 SDKs, restores again, and runs full checks and browser tests against exact 0.16.0 SDKs, then restores again and repeats full checks and browser tests against exact 0.17.1 and 0.18.1 SDKs. The historical job name remains stable for branch protection and release verification. Gitleaks scans history and current source separately. The release verifier and main branch rules use these same three names.
+The required checks are **Build, tests & package · Paseo 0.14.0**, **SDK compatibility · Paseo 0.15.2**, and **Secret scan · source & history**. The baseline runs the locked SDK, release-tool tests, clean extracted package build, full checks and browser tests. Compatibility first runs both typechecks against exact 0.15.0 SDKs, restores locked dependencies, runs the full suite against exact 0.15.2 SDKs, restores again, and runs full checks and browser tests against exact 0.16.0 SDKs, then restores again and repeats full checks and browser tests against exact 0.17.1, 0.18.1 and 0.19.0 SDKs. The historical job name remains stable for branch protection and release verification. Gitleaks scans history and current source separately. The release verifier and main branch rules use these same three names.
 
 
 ## Screenshot refresh — 2026-11-12
