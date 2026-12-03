@@ -171,7 +171,7 @@ The harness performs GET requests and writes a private local result; it does not
 
 ### Attachment transfer limits and clients
 
-Both issue details surfaces list attachments with filename, size, author and creation time. Safe raster images can be previewed. Desktop and browser clients can download files and select a single file for explicit upload. Native iOS/Android clients use Open/Upload in Jira because Paseo 0.14 does not expose a native file picker to plugins.
+Both issue details surfaces list attachments with filename, size, author and creation time. Safe raster images can be previewed. Desktop and browser clients can download files and select a single file for explicit upload. Native iOS/Android clients use Open/Upload in Jira because this plugin does not provide a native file picker.
 
 In-app transfers are limited to 25 MiB per file and uploads also respect Jira’s configured limit. Larger files remain accessible in Jira. Credentials stay on the host; files transfer in bounded chunks. Uploads are not automatically retried after uncertain delivery. Refresh and check Jira before selecting the file again. Attachments are added to the issue, not a restricted comment. Deleting attachments and embedding them in comments are not supported.
 

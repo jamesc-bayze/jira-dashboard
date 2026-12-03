@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Limit supported Paseo versions to the latest two stable release lines: 0.18.x and 0.19.x (`>=0.18.0 <0.20.0`). Older lines are no longer supported.
+- Raise the locked minimum SDK to 0.18.0 and reduce CI to the minimum and latest supported SDKs. Keep all three Jira connection methods.
+
 ## 1.4.4
 
 - Support Paseo 0.19.x, verified against exact 0.19.0 SDKs and an isolated daemon and desktop profile. Preserve 0.14.x through 0.18.x compatibility and the locked 0.14.0 minimum SDK.

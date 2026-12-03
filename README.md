@@ -44,7 +44,7 @@ On narrow screens, details fill the screen with a fixed header and scrollable co
 
 ## Get started
 
-Requires **Paseo 0.14.x, 0.15.x, 0.16.x, 0.17.x, 0.18.x or 0.19.x**, Jira Cloud, and a scoped Jira API token, Teamwork Graph CLI OAuth, or Atlassian MCP OAuth. The verified Paseo host is macOS on Apple silicon. Linux has automated test coverage on Ubuntu. Windows and Intel Mac hosts are unverified. Compatibility has been checked with Paseo 0.14.0, 0.15.0, 0.15.2, 0.16.0, 0.17.1, 0.18.1 and 0.19.0. Use Node 24 and npm on the daemon host; Git is required for worktree isolation.
+Requires **Paseo 0.18.x or 0.19.x**, Jira Cloud, and a scoped Jira API token, Teamwork Graph CLI OAuth, or Atlassian MCP OAuth. The verified Paseo host is macOS on Apple silicon. Linux has automated test coverage on Ubuntu. Windows and Intel Mac hosts are unverified. Support follows the latest two stable Paseo release lines (currently `>=0.18.0 <0.20.0`). For pre-1.0 Paseo, each `0.minor` line counts as a release line; from 1.0 onward, this means major-version lines. Older lines are no longer supported; the window advances with verified compatibility updates. Use Node 24 and npm on the daemon host; Git is required for worktree isolation.
 
 To install from the public repository, run:
 
@@ -106,6 +106,6 @@ npm run check
 npm run test:ui
 ```
 
-Browser tests require Google Chrome. Automated workflow tests use mocked Jira/Paseo services, require no credentials, and never connect to Jira Cloud or launch real agents. CI also checks Paseo 0.15 compatibility and scans Git history for secrets. See the testing guide for details.
+Browser tests require Google Chrome. Automated workflow tests use mocked Jira/Paseo services, require no credentials, and never connect to Jira Cloud or launch real agents. CI checks the minimum and latest supported Paseo SDKs and scans Git history for secrets. See the testing guide for details.
 
 Licensed under [MIT](https://github.com/mbranicky/jira-dashboard/blob/main/LICENSE). This is an independent plugin, not an Atlassian product.

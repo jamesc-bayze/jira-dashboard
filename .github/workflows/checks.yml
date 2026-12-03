@@ -11,7 +11,7 @@ permissions:
   contents: read
 jobs:
   checks:
-    name: Build, tests & package · Paseo 0.14.0
+    name: Build, tests & package · minimum Paseo
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -34,10 +34,10 @@ jobs:
           path: test-results/ui
           if-no-files-found: ignore
 
-  paseo-015:
-    name: SDK compatibility · Paseo 0.15.2
+  paseo-latest:
+    name: SDK compatibility · latest Paseo
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -46,43 +46,6 @@ jobs:
           cache: npm
           cache-dependency-path: npm-shrinkwrap.json
       - run: npm ci
-      - name: Typecheck against Paseo 0.15.0
-        run: |
-          npm install --no-save --ignore-scripts @getpaseo/plugin@0.15.0 @getpaseo/client@0.15.0
-          npm run typecheck
-          npm run typecheck:ui
-      - name: Restore locked dependencies before the full compatibility suite
-        run: npm ci
-      - name: Install exact Paseo 0.15.2 SDKs
-        run: npm install --no-save --ignore-scripts @getpaseo/plugin@0.15.2 @getpaseo/client@0.15.2
-      - run: npm run check
-      - run: npm run test:ui
-      - name: Restore locked dependencies before Paseo 0.16 verification
-        run: npm ci
-      - name: Install exact Paseo 0.16.0 SDKs
-        run: npm install --no-save --ignore-scripts @getpaseo/plugin@0.16.0 @getpaseo/client@0.16.0
-      - name: Check Paseo 0.16.0
-        run: npm run check
-      - name: Browser tests on Paseo 0.16.0
-        run: npm run test:ui
-      - name: Restore locked dependencies before Paseo 0.17 verification
-        run: npm ci
-      - name: Install exact Paseo 0.17.1 SDKs
-        run: npm install --no-save --ignore-scripts @getpaseo/plugin@0.17.1 @getpaseo/client@0.17.1
-      - name: Check Paseo 0.17.1
-        run: npm run check
-      - name: Browser tests on Paseo 0.17.1
-        run: npm run test:ui
-      - name: Restore locked dependencies before Paseo 0.18 verification
-        run: npm ci
-      - name: Install exact Paseo 0.18.1 SDKs
-        run: npm install --no-save --ignore-scripts @getpaseo/plugin@0.18.1 @getpaseo/client@0.18.1
-      - name: Check Paseo 0.18.1
-        run: npm run check
-      - name: Browser tests on Paseo 0.18.1
-        run: npm run test:ui
-      - name: Restore locked dependencies before Paseo 0.19 verification
-        run: npm ci
       - name: Install exact Paseo 0.19.0 SDKs
         run: npm install --no-save --ignore-scripts @getpaseo/plugin@0.19.0 @getpaseo/client@0.19.0
       - name: Check Paseo 0.19.0
@@ -92,7 +55,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: ui-failure-screenshots-paseo-0.15.2
+          name: ui-failure-screenshots-latest-paseo
           path: test-results/ui
           if-no-files-found: ignore
 

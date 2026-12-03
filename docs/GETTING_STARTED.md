@@ -4,7 +4,7 @@ Jira Sprint Workspace is a trusted local Paseo plugin. Its backend connects thro
 
 ## Install from a checkout
 
-Use Paseo 0.14.x, 0.15.x, 0.16.x, 0.17.x, 0.18.x or 0.19.x, Node 24, npm, and Git on the daemon machine. The verified Paseo host is macOS on Apple silicon. Linux has automated test coverage on Ubuntu. Windows and Intel Mac hosts are unverified. See [host verification](KNOWN_LIMITATIONS.md#paseo-hosts) for details. Google Chrome is needed only for browser tests.
+Use Paseo 0.18.x or 0.19.x, Node 24, npm, and Git on the daemon machine. The verified Paseo host is macOS on Apple silicon. Linux has automated test coverage on Ubuntu. Windows and Intel Mac hosts are unverified. See [host verification](KNOWN_LIMITATIONS.md#paseo-hosts) for details. Google Chrome is needed only for browser tests.
 
 ```sh
 git clone https://github.com/mbranicky/jira-dashboard.git
@@ -32,7 +32,7 @@ Paseo identifies installations by plugin ID. If your checkout was registered as 
 
 1. Create the target project in Paseo first, pointing to the intended repository/directory.
 2. In dashboard Settings, add a mapping for the Jira project key. Each Jira project has one card; use **Add destination** inside it to map the same key to another Paseo repository/folder. Give each destination a descriptive name. The same Jira/Paseo project pair cannot be added twice.
-3. Select an agent provider and workspace isolation. Available models and modes depend on the provider. Optional model/mode values use provider defaults; isolation and provider are explicit because Paseo 0.14 does not expose all project defaults to plugins.
+3. Select an agent provider and workspace isolation. Available models and modes depend on the provider. Optional model/mode values use provider defaults; isolation and provider must be selected explicitly.
 4. For Git worktrees, the plugin reuses an existing issue branch/worktree. Multiple matches open a choice dialog. A new issue branch starts from the branch currently checked out in the project. It never generates random branch suffixes.
 5. Optionally enter an entry skill name, such as `init-issue`. The first prompt is `/init-issue DEMO-123`. Install/configure that skill yourself for the selected agent. Leaving it blank creates/opens the agent without sending a skill prompt.
 6. Optionally choose **Start work on move to column**. Dropping an issue into that column starts/reuses work only after Jira accepts the transition. Play starts work without changing Jira status.

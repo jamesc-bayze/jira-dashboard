@@ -1,5 +1,9 @@
 # Testing Jira Sprint Workspace
 
+## Two-release support policy (unreleased) — 2026-12-03
+
+The manifest accepts 0.18.x and 0.19.x only (`>=0.18.0 <0.20.0`). Range boundary checks reject 0.17.x and 0.20.0 and accept both supported lines. Locked 0.18.0 and isolated exact 0.19.0 SDKs pass both typechecks and all 328 backend tests. The 0.18.0 baseline passes all 279 browser tests; all 15 release-verifier tests pass with the new check names. A clean production-only package build passes and the dependency audit reports zero vulnerabilities. No version bump, publication or live installation change accompanies this policy change. Historical verification below describes previous releases, not the current support window.
+
 ## 1.4.4 / Paseo 0.19.0 verification — 2026-12-03
 
 Both the locked 0.14.0 SDK baseline and exact plugin/client SDK 0.19.0 pass both typechecks and 328 backend tests. Both pass all 279 browser tests across 30 specs. CI retains 0.15.0 typechecks and full 0.15.2/0.16.0/0.17.1/0.18.1 coverage and adds full 0.19.0 checks without renaming required jobs. All three Jira connection methods remain covered.
@@ -290,7 +294,9 @@ Prepared after UI/media PR #39 merged with all four checks green. Package, shrin
 
 ## CI coverage
 
-The required checks are **Build, tests & package · Paseo 0.14.0**, **SDK compatibility · Paseo 0.15.2**, and **Secret scan · source & history**. The baseline runs the locked SDK, release-tool tests, clean extracted package build, full checks and browser tests. Compatibility first runs both typechecks against exact 0.15.0 SDKs, restores locked dependencies, runs the full suite against exact 0.15.2 SDKs, restores again, and runs full checks and browser tests against exact 0.16.0 SDKs, then restores again and repeats full checks and browser tests against exact 0.17.1, 0.18.1 and 0.19.0 SDKs. The historical job name remains stable for branch protection and release verification. Gitleaks scans history and current source separately. The release verifier and main branch rules use these same three names.
+The required checks for the two-release support policy are **Build, tests & package · minimum Paseo**, **SDK compatibility · latest Paseo**, and **Secret scan · source & history**. The baseline uses locked 0.18.0 SDKs and runs release-tool tests, a clean extracted package build, full checks and browser tests. The compatibility job runs full checks and browser tests against exact 0.19.0 SDKs. Older SDK suites are removed because those Paseo lines are no longer supported. Gitleaks scans history and source separately. Keep these version-neutral names synchronized with the npm release verifier and branch rules.
+
+When merging this change, migrate the main branch rules from `Build, tests & package · Paseo 0.14.0` and `SDK compatibility · Paseo 0.15.2` to the two new names above, retaining the secret-scan requirement. Do this alongside the PR merge, after its new checks pass; changing live protection while main still uses the previous workflow would leave mismatched requirements.
 
 
 ## Screenshot refresh — 2026-11-12
