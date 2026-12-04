@@ -21,10 +21,10 @@
   "media": [
     "assets/dashboard.png",
     "assets/details.png",
-    "assets/mobile.png",
-    "assets/settings.png",
-    "assets/appearance.png",
     "assets/agent-states.png",
-    "assets/transitions.png"
+    "assets/project-chooser.png",
+    "assets/mappings.png",
+    "assets/filters.png",
+    "assets/mobile.png"
   ]
 }

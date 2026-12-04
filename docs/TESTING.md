@@ -1,5 +1,9 @@
 # Testing Jira Sprint Workspace
 
+## 1.4.5 release verification — 2026-12-04
+
+Both typechecks, 328 backend tests, 279 Chrome component/capture tests and 15 release-verifier tests passed. Production dependencies have zero audit findings. The 155-file production tarball matches source, builds from a clean extraction, and activates/reloads in a separate Paseo 0.19.0 daemon. The release preserves all three connection methods and ships the previously merged 0.18.x/0.19.x support window. Public media uses fictional data; no live Jira writes or changes to the daily installation. Final package identity and publication results are retained outside package contents and in the GitHub release.
+
 ## Two-release support policy (unreleased) — 2026-12-03
 
 The manifest accepts 0.18.x and 0.19.x only (`>=0.18.0 <0.20.0`). Range boundary checks reject 0.17.x and 0.20.0 and accept both supported lines. Locked 0.18.0 and isolated exact 0.19.0 SDKs pass both typechecks and all 328 backend tests. The 0.18.0 baseline passes all 279 browser tests; all 15 release-verifier tests pass with the new check names. A clean production-only package build passes and the dependency audit reports zero vulnerabilities. No version bump, publication or live installation change accompanies this policy change. Historical verification below describes previous releases, not the current support window.
@@ -308,3 +312,9 @@ Six mocked capture tests generated eight public PNGs. The refreshed details view
 Both typechecks, 317 Node tests, source audit and 149-file package validation passed. Browser coverage exercised 237 tests; the full run exposed an outdated mobile field-order assertion, corrected and passed in the 38-test affected-suite rerun. The final 11-test destination suite also passed after adding branch-choice propagation and a mobile chooser case. REST, TWG and MCP fixtures cover explicit selection, no-op cancellation, linked-workspace opening and project selection before a mocked move. Backend regressions cover duplicate pairs, reordered/removed/foreign choices, per-mapping move triggers, selected repository/provider/skill, and saved-receipt conflicts before writes.
 
 An isolated macOS arm64 Paseo 0.15.4 host saved two destinations under a single DEMO Jira card using temporary folders. The real client also rendered the project chooser and repository paths on that host using a temporary fixture-only server with creation/write handlers disabled. No live Jira writes, real agents, version bump or publishing.
+
+## Public dark-theme gallery — 2026-12-04
+
+The 11 registry capture scenarios passed in Chrome 158 and generated 14 reviewed PNGs. All public screenshots now use a consistent charcoal palette with blue accents, framed for their subject: a complete board, docked details, agent states, repository choice, mappings, filters and mobile details. Secondary documentation captures cover appearance, connection diagnostics, labeling, saved boards and move feedback.
+
+Regenerate with `npm run test:ui -- --spec cypress/registry/listing.cy.tsx --config screenshotsFolder=/tmp/jira-public-gallery`. Review every image before copying `registry-*.png` to its corresponding `assets/*.png` path and updating the exact media digests in `scripts/secret-audit.mjs`. The preview-only host adapter supplies synthetic projects, responses and themed native select controls; plugin components remain real. These are browser previews, not native-device or live-Jira verification. No private Jira data or live writes are used.

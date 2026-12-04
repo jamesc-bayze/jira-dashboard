@@ -30,12 +30,14 @@ export function Harness({transport='rest',twgWrites=false,mcpWrites=false,mode='
  const [hostId]=useState(()=>`test-host-${++hostCounter}`);
  const [cache]=useState(()=>new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0,refetchOnWindowFocus:false}}}));
  const [away,setAway]=useState(false);const {width}=useWindowDimensions();
- const palette=light?{...colors,surface0:'#ffffff',surface1:'#f5f5f7',surface2:'#e9ebef',border:'#d5d8df',foreground:'#20242a',foregroundMuted:'#606875',accent:'#275ba8',accentForeground:'#ffffff',statusDanger:'#a52d2d'}:colors;
+ const previewColors={...colors,surface0:'#282c34',surface1:'#2e333d',surface2:'#383d49',border:'#3e4452',foreground:'#f4f4f6',foregroundMuted:'#bfc3ce',accent:'#3478db',accentForeground:'#ffffff'};
+ const palette=preview?previewColors:light?{...colors,surface0:'#ffffff',surface1:'#f5f5f7',surface2:'#e9ebef',border:'#d5d8df',foreground:'#20242a',foregroundMuted:'#606875',accent:'#275ba8',accentForeground:'#ffffff',statusDanger:'#a52d2d'}:colors;
  const props:any={host:{id:hostId},theme:{colors:palette},layout:{compact:width<760},navigation};
- return <TestHost failSave={failSave} initial={{connection:{transport,twgWrites,mcpWrites,mcpHostId:hostId,boardUrl:`${site}/boards/1`,envPath:'/example/jira.env',refreshSeconds:300},dashboard:{detailsView:mode},mappings:{items:mappingItems}}}>
+ const content=<TestHost failSave={failSave} initial={{connection:{transport,twgWrites,mcpWrites,mcpHostId:hostId,boardUrl:`${site}/boards/1`,envPath:'/example/jira.env',refreshSeconds:300},dashboard:{detailsView:mode},mappings:{items:mappingItems}}}>
   <QueryClientProvider client={cache}><FocusScope><View style={{height:'100%',backgroundColor:palette.surface0}}>
    {!preview?<button data-testid="navigate" onClick={()=>setAway(!away)}>{away?'Return to dashboard':'Visit workspace'}</button>:null}
    {away?<View><span>Simulated workspace</span></View>:<Dashboard {...props}/>}
   </View></FocusScope></QueryClientProvider>
  </TestHost>;
+ return preview?<div data-public-preview style={{height:'100%',color:palette.foreground,colorScheme:'dark',fontSize:14}}><style>{`[data-public-preview] select {font:inherit;color:inherit;background:${palette.surface0};border:1px solid ${palette.border};border-radius:16px;padding:7px 12px;min-height:34px;max-width:60%;}`}</style>{content}</div>:content;
 }

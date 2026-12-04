@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.4.5
+
+- Refresh all 14 public screenshots in a consistent dark theme, with clearer framing and fictional product-team issues.
+- Curate the README and plugin gallery around the board, docked details, agent activity, multi-repository selection and mobile browsing.
 
 - Limit supported Paseo versions to the latest two stable release lines: 0.18.x and 0.19.x (`>=0.18.0 <0.20.0`). Older lines are no longer supported.
 - Raise the locked minimum SDK to 0.18.0 and reduce CI to the minimum and latest supported SDKs. Keep all three Jira connection methods.

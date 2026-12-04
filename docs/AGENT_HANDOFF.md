@@ -1,12 +1,12 @@
 # Jira Sprint Workspace — agent handoff
 
-Updated: 2026-12-03. Current continuation brief; implementation detail lives in the linked implementation, specification and design documents.
+Updated: 2026-12-04. Current continuation brief; implementation detail lives in the linked implementation, specification and design documents.
 
 Settings Save connection and Save mappings now stay disabled until their respective values differ from saved settings, and disable again after reverting or successful saving. Prefilled new mappings count as unsaved changes; failed saves retain editable drafts. Mock browser coverage includes all three connection methods and desktop/mobile mapping edits.
 
-## Current support policy (unreleased)
+## Current support policy (1.4.5)
 
-Support only the latest two stable Paseo release lines. For pre-1.0 releases these are minor lines: currently 0.18.x and 0.19.x, enforced by `>=0.18.0 <0.20.0`. From Paseo 1.0 onward, count major-version lines. Keep the locked minimum SDK at the lower bound and test the exact latest SDK separately; remove older CI suites when advancing the window. All three Jira connection methods remain supported. The version-neutral CI names and release verifier must move together with branch protection at merge time (see TESTING.md). Published 1.4.4 remains immutable; this change has no version bump or publication.
+Support only the latest two stable Paseo release lines. For pre-1.0 releases these are minor lines: currently 0.18.x and 0.19.x, enforced by `>=0.18.0 <0.20.0`. From Paseo 1.0 onward, count major-version lines. Keep the locked minimum SDK at the lower bound and test the exact latest SDK separately; remove older CI suites when advancing the window. All three Jira connection methods remain supported. The version-neutral CI names and release verifier must move together with branch protection at merge time (see TESTING.md). This policy ships in 1.4.5 together with the refreshed dark-theme screenshot gallery. The user authorized patch preparation and publication on 2026-12-04. Preserve the daily installation and record post-publication evidence in mutable GitHub release notes.
 
 ## 1.4.4 compatibility release
 

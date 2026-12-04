@@ -8,6 +8,16 @@ This file is the source of truth for tracking progress.
 
 Baseline reviewed 2026-11-03: 83 Node tests, 33 Chrome component/capture tests, and both type checks passed; 118 Git candidate files audited; 68 package files checked. Checked means the stated task is complete; partial coverage stays unchecked. Initial Git commit and public release are separate milestones. Do not publish, select a license, or bump the version without the user's direction.
 
+## 1.4.5 gallery and support-window release (2026-12-04)
+
+- [x] Verify GitHub and npm baseline 1.4.4; prepare exactly one patch increment to 1.4.5.
+- [x] Refresh and visually review all 14 public dark-theme captures; curate the README, visual tour and seven-image listing.
+- [x] Include the merged 0.18.x/0.19.x support window and preserve REST, TWG and Atlassian MCP.
+- [x] Synchronize package, shrinkwrap, MCP client handshake and README version references.
+- [x] Both typechecks, 328 backend tests, 279 browser tests and 15 release-verifier tests pass. Production audit is clean. The 155-file tarball matches source and builds, activates and reloads in an isolated Paseo 0.19.0 daemon. Final identity is recorded outside package contents at `/tmp/jira-1.4.5-candidate/identity.json`.
+- [ ] Merge after green PR checks and verify the exact main revision before tagging.
+- [ ] Publish GitHub release and exact npm artifact through OIDC; verify downloaded bytes and a fresh isolated installation. Record publication outcomes externally; do not wait for directory review.
+
 ## 1.4.4 compatibility release (2026-12-03)
 
 - [x] Confirm published baseline 1.4.3 and stable installed app/daemon 0.19.0; increment exactly one patch to 1.4.4.

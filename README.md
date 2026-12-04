@@ -4,15 +4,15 @@ Turn your assigned Jira sprint issues into Paseo workspaces. Browse your board, 
 
 ![Jira Sprint Workspace showing assigned issues in Open, In Progress and Done columns, with Start work and Open workspace actions](https://raw.githubusercontent.com/mbranicky/jira-dashboard/main/assets/dashboard.png)
 
-*Browser preview of the plugin's real components using fictional issues. Paseo host controls may differ.*
+*Current dark-theme previews, captured from the plugin's real components with fictional issues. Paseo host controls may differ.*
 
-Install version 1.4.4 on the Paseo host:
+Install version 1.4.5 on the Paseo host:
 
 ```sh
-paseo plugin install npm:paseo-jira-sprint-workspace@1.4.4
+paseo plugin install npm:paseo-jira-sprint-workspace@1.4.5
 ```
 
-For an existing npm installation, run `paseo plugin update paseo-jira-sprint-workspace --version 1.4.4`. See the [release notes](https://github.com/mbranicky/jira-dashboard/releases) and [version tags](https://github.com/mbranicky/jira-dashboard/tags).
+For an existing npm installation, run `paseo plugin update paseo-jira-sprint-workspace --version 1.4.5`. See the [release notes](https://github.com/mbranicky/jira-dashboard/releases) and [version tags](https://github.com/mbranicky/jira-dashboard/tags).
 
 ## What you can do
 
@@ -36,6 +36,14 @@ The details panel sits beside the columns, below the full-width search and dashb
 
 ![Jira issue description in the resizable dashboard side panel](https://raw.githubusercontent.com/mbranicky/jira-dashboard/main/assets/details.png)
 
+Choose the right repository when a Jira project has multiple destinations. Each destination keeps its own agent, entry skill and workspace settings.
+
+![Choose between application and quality-assurance repositories before starting work](https://raw.githubusercontent.com/mbranicky/jira-dashboard/main/assets/project-chooser.png)
+
+Workspace buttons reflect approval, running, review and done states, so you can see which agent needs attention directly on the board.
+
+[See agent activity on the board](https://raw.githubusercontent.com/mbranicky/jira-dashboard/main/assets/agent-states.png) · [See grouped project mappings](https://raw.githubusercontent.com/mbranicky/jira-dashboard/main/assets/mappings.png)
+
 On narrow screens, details fill the screen with a fixed header and scrollable content. Description, attachments and comments collapse independently.
 
 [Explore the visual tour](docs/VISUAL_TOUR.md) for multi-project mappings, destination selection, filters, saved boards, the empty-selection state and appearance controls.
@@ -56,13 +64,13 @@ npm run typecheck
 paseo plugin install "$PWD"
 ```
 
-Existing `jira-dashboard` installations should follow the [ID change instructions](https://github.com/mbranicky/jira-dashboard/blob/v1.4.4/docs/GETTING_STARTED.md#updating-from-the-development-id).
+Existing `jira-dashboard` installations should follow the [ID change instructions](https://github.com/mbranicky/jira-dashboard/blob/v1.4.5/docs/GETTING_STARTED.md#updating-from-the-development-id).
 
 1. Open **Jira Sprint Workspace → Settings**.
 2. Enter your Jira board URL and choose a connection:
-   - **Teamwork Graph CLI:** sign in with OAuth on the Paseo host using a named profile. Follow the [Teamwork Graph setup guide](https://github.com/mbranicky/jira-dashboard/blob/v1.4.4/docs/TWG_SETUP.md); no API token file is needed. Enable **Allow Jira changes** for moves, comments and uploads.
-   - **Atlassian MCP:** complete host-browser sign-in in Settings. For writes, enable **Allow Jira changes through MCP**, reconnect for additional consent, and save. See the [MCP setup guide](https://github.com/mbranicky/jira-dashboard/blob/v1.4.4/docs/MCP_SETUP.md) and its current workflow/upload limitations.
-   - **REST API:** provide the absolute path to a private `jira.env` file. Follow the [token and scope guide](https://github.com/mbranicky/jira-dashboard/blob/v1.4.4/docs/JIRA_SETUP.md).
+   - **Teamwork Graph CLI:** sign in with OAuth on the Paseo host using a named profile. Follow the [Teamwork Graph setup guide](https://github.com/mbranicky/jira-dashboard/blob/v1.4.5/docs/TWG_SETUP.md); no API token file is needed. Enable **Allow Jira changes** for moves, comments and uploads.
+   - **Atlassian MCP:** complete host-browser sign-in in Settings. For writes, enable **Allow Jira changes through MCP**, reconnect for additional consent, and save. See the [MCP setup guide](https://github.com/mbranicky/jira-dashboard/blob/v1.4.5/docs/MCP_SETUP.md) and its current workflow/upload limitations.
+   - **REST API:** provide the absolute path to a private `jira.env` file. Follow the [token and scope guide](https://github.com/mbranicky/jira-dashboard/blob/v1.4.5/docs/JIRA_SETUP.md).
 3. Select **Test connection** to check authentication, board, sprints and issue access, then **Save connection**. Settings stay open; use **Back to board** when ready.
 4. Map each Jira project key to an existing Paseo project, choose the agent settings, and optionally name an entry skill.
 5. Open an issue to inspect its details, or use Play to start work.
@@ -88,8 +96,8 @@ See the [credential security audit](https://github.com/mbranicky/jira-dashboard/
 | Guide | What it covers |
 | --- | --- |
 | [Getting started](https://github.com/mbranicky/jira-dashboard/blob/main/docs/GETTING_STARTED.md) | Installation, Jira connection, project mappings and first workspace |
-| [Atlassian MCP OAuth](https://github.com/mbranicky/jira-dashboard/blob/v1.4.4/docs/MCP_SETUP.md) | Host sign-in, write consent, connection checks and compatibility limits |
-| [Teamwork Graph OAuth](https://github.com/mbranicky/jira-dashboard/blob/v1.4.4/docs/TWG_SETUP.md) | CLI installation, OAuth profiles, read diagnostics, opt-in writes and limitations |
+| [Atlassian MCP OAuth](https://github.com/mbranicky/jira-dashboard/blob/v1.4.5/docs/MCP_SETUP.md) | Host sign-in, write consent, connection checks and compatibility limits |
+| [Teamwork Graph OAuth](https://github.com/mbranicky/jira-dashboard/blob/v1.4.5/docs/TWG_SETUP.md) | CLI installation, OAuth profiles, read diagnostics, opt-in writes and limitations |
 | [Jira setup and scopes](https://github.com/mbranicky/jira-dashboard/blob/main/docs/JIRA_SETUP.md) | Complete token scopes, permissions, credentials and troubleshooting |
 | [Connectivity options](https://github.com/mbranicky/jira-dashboard/blob/main/docs/JIRA_CONNECTIVITY_OPTIONS.md) | REST, MCP and CLI authentication alternatives and evaluation plan |
 | [Known limitations](https://github.com/mbranicky/jira-dashboard/blob/main/docs/KNOWN_LIMITATIONS.md) | Supported clients and current boundaries |
