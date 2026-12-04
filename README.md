@@ -22,7 +22,7 @@ For an existing npm installation, run `paseo plugin update paseo-jira-sprint-wor
 
 - **Follow your sprint.** See issues assigned to you in the columns configured on your Jira board. Follow the active sprint, select a future sprint, search issues, and refresh automatically.
 - **Start work from an issue.** Play creates or reuses an issue-named workspace and agent in the mapped Paseo project. Existing branches and worktrees are reused; multiple matches open a choice dialog.
-- **Choose the repository.** Map one Jira project to several Paseo destinations in a single settings card. Choose a destination before starting work or confirming a move that starts work; existing linked workspaces open directly.
+- **Choose the repository.** Map one Jira project to several Paseo destinations in a single settings card. Choose a destination before starting work or confirming a move that starts work; existing linked workspaces open directly. Refresh also discovers an existing active workspace with an exact, unique issue key in its name or title, even outside the configured creation destinations.
 - **Choose how the agent starts.** Configure a provider, model, mode and workspace isolation per mapped destination. Optionally send an entry skill such as `/init-issue DEMO-123`, or leave it blank to open an agent without an initial prompt.
 - **Keep Jira details close.** Open details in a modal or resizable dashboard side panel. Each workspace can also show its relevant issue in a dedicated **Jira** tab, detected from its workspace or agent name.
 - **Discuss and share files.** Read comments, compose Markdown with preview, post linked replies, view attachments, preview images, and upload files on supported clients.

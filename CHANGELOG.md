@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Recognize existing active workspaces by an exact, unique Jira issue key across all Paseo projects when refreshing the sprint. Creation mappings no longer hide work created elsewhere before an issue entered the sprint. Preserve saved links and leave ambiguous matches unresolved.
+
 ## 1.4.5
 
 - Refresh all 14 public screenshots in a consistent dark theme, with clearer framing and fictional product-team issues.

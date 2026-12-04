@@ -69,7 +69,7 @@ export default function contribute(server:PluginServerContext){
   });
   async function moves(config:Parameters<typeof availableMoves>[0],key:string,sprintId:number,items:Parameters<typeof availableMoves>[3],paseo:Parameters<typeof boardWorkspaceLinks>[0]){
     const hasWorkspace=async()=>{
-      const result=await boardWorkspaceLinks(paseo,config,[key],items);
+      const result=await boardWorkspaceLinks(paseo,config,[key]);
       if(result.workspaceWarning)throw Error('Workspace links could not be checked. Refresh and try the move again.');
       return !!result.links[key];
     };
@@ -147,8 +147,7 @@ export default function contribute(server:PluginServerContext){
     const current=await settings.read();
     if(current.status!=='ready')throw new Error('Connection settings are unavailable. Open Jira Sprint Workspace settings.');
     const board=await (current.values.transport==='mcp'?mcpBoard(current.values,sprintId):current.values.transport==='twg'?twgDashboard.fetchBoard(current.values,sprintId):fetchBoard(current.values,sprintId));
-    const savedMappings=await projectMappings.read();
-    const workspaceLinks=await boardWorkspaceLinks(paseo,current.values,board.issues.map(issue=>issue.key),savedMappings.status==='ready'?savedMappings.values.items:[]);
+    const workspaceLinks=await boardWorkspaceLinks(paseo,current.values,board.issues.map(issue=>issue.key));
     return {...board,...(workspaceLinks.workspaceWarning?{workspaceWarning:workspaceLinks.workspaceWarning}:{}),issues:board.issues.map(issue=>({...issue,linkedWorkspace:workspaceLinks.links[issue.key]}))};
   });
   async function attachmentContext(key?:string){
