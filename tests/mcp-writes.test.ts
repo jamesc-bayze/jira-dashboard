@@ -1,3 +1,4 @@
+import {exerciseAdapter} from './transition-adapter-fixture';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import type {Tool} from '@modelcontextprotocol/sdk/types.js';
@@ -245,4 +246,21 @@ test('full destination IDs need no status lookup; lookup failure cannot write',a
  const bad=missingDestinationFixture(),original=bad.reader.readContentTool;
  bad.reader.readContentTool=async(name,args)=>{if(name==='listJiraStatuses')throw Error('private provider detail');return original(name,args);};
  await assert.rejects(mcpWrites(bad.reader,site).workflow('TEST-1').transition('7'),error=>error instanceof Error&&!error.message.includes('private'));assert.equal(bad.writes.length,0);
+});
+
+test('reviewed Jira-only transition dispatches once through the adapter',async()=>{
+ const f=fixture();
+ await exerciseAdapter(connectionSchema.parse({transport:'mcp',mcpWrites:true,boardUrl:site+'/boards/1'}),async()=>mcpWrites(f.reader,site).workflow('TEST-1'),'7',{summary:'Reviewed'});
+ assert.equal(f.writes.length,1);
+});
+test('a changed transition screen at the final MCP lookup stops before submission',async()=>{
+ const f=fixture(),read=f.reader.readContentTool.bind(f.reader);
+ let required=true;
+ f.reader.readContentTool=async(name,args)=>name==='listJiraIssueTransitions'
+  ?{data:{transitions:[{id:'7',name:'Start',to:{id:'2',name:'In Progress'},fields:{summary:{required,schema:{type:'string'}}}}]}}
+  :read(name,args);
+ const workflow=mcpWrites(f.reader,site).workflow('TEST-1');
+ await workflow.availableTransitions();required=false;
+ await assert.rejects(workflow.transition('7',{summary:'Reviewed'}),/as reviewed/);
+ assert.equal(f.writes.length,0);
 });

@@ -1,3 +1,4 @@
+import {exerciseAdapter} from './transition-adapter-fixture';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,writeFile,chmod,symlink,rm,readdir} from 'node:fs/promises';
@@ -86,5 +87,19 @@ test('comment and attachment writes use gateway headers and hide echoed errors',
    await assert.rejects(action(),error=>!String(error).includes(first.token)&&!String(error).includes(authorization(first)));
   }
   assert.equal(seen.length,2);
+ });
+});
+
+test('reviewed Jira-only transition dispatches once through the adapter',async()=>{
+ await fixture(async(path)=>{
+  const config={transport:'rest' as const,boardUrl:'https://fixture.atlassian.net/boards/1',envPath:path,refreshSeconds:60};
+  let writes=0;
+  const fetcher:typeof fetch=async(url,init)=>{
+   if(String(url).endsWith('/_edge/tenant_info'))return Response.json({cloudId});
+   if(init?.method==='POST'){writes++;assert.deepEqual(JSON.parse(String(init.body)),{transition:{id:'7'},fields:{}});return new Response(null,{status:204});}
+   return Response.json({transitions:[{id:'7',name:'Begin',to:{id:'2',name:'In Progress',statusCategory:{key:'indeterminate'}}}]});
+  };
+  await exerciseAdapter(config,()=>issueSession(config,'TEST-1',fetcher),'7',{});
+  assert.equal(writes,1);
  });
 });

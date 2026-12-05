@@ -1,5 +1,6 @@
 import {mcpFailure} from './mcp-diagnostics';
-import {OperationDeliveryFailure} from './operation-errors';
+import {isDeepStrictEqual} from 'node:util';
+import {OperationDeliveryFailure,OperationFailure} from './operation-errors';
 import {z} from 'zod';
 import type {Tool} from '@modelcontextprotocol/sdk/types.js';
 import type {Connection} from '../shared/contracts';
@@ -70,7 +71,10 @@ export function mcpWrites(reader:McpWriter,site:string,fetcher:typeof fetch=fetc
   workflow(key:string){let offered:Awaited<ReturnType<typeof transitions>>|undefined;return {
    availableTransitions:async()=>offered=await transitions(key),
    transition:async(id:string,fields:Record<string,unknown>={})=>{
-    const target=(await transitions(key)).find(t=>t.id===id);if(!target||offered&&offered.find(t=>t.id===id)?.to.id!==target.to.id)throw Error('This transition is no longer available. Refresh and choose again.');
+    const matches=(await transitions(key)).filter(t=>t.id===id);
+    const target=matches[0];
+    if(matches.length!==1||offered&&!isDeepStrictEqual(offered.find(t=>t.id===id),target))
+     throw new OperationFailure('rejected','This transition is no longer available as reviewed. Refresh and choose again.');
     const input=await prepare('transitionJiraIssue',{issueIdOrKey:key,transitionId:id,...(Object.keys(fields).length?{fields}:{})});
     return uncertain('Status update',async()=>{
      await write('transitionJiraIssue',input);

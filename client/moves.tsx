@@ -11,15 +11,16 @@ import {TransitionDialog} from './transition-dialog';
 import {useRpc,type PluginScreenProps} from '@getpaseo/plugin/client';
 import {Icon} from '@getpaseo/plugin/client/ui';
 import {readMoves,moveIssue} from '../shared/moves';
-type Option={id:string;name:string;statusId:string;column:string;development:boolean;existingWorkspace?:boolean;required:string[];destinations?:{projectId:string;name:string}[];fields?:TransitionField[]};
+type Option={statusName?:string;id:string;name:string;statusId:string;column:string;development:boolean;existingWorkspace?:boolean;required:string[];destinations?:{projectId:string;name:string}[];fields?:TransitionField[]};
 type MoveContext={begin:(key:string,statusId:string,existingWorkspace:boolean)=>void;drop:(statuses:string[])=>void;cancel:()=>void;allowed:(statuses:string[])=>boolean;busy:boolean;locked:(key:string)=>boolean;issueKey:string;dragging:boolean;end:()=>void};
 const Context=createContext<MoveContext>({begin:()=>{},drop:()=>{},cancel:()=>{},allowed:()=>false,busy:false,locked:()=>false,issueKey:'',dragging:false,end:()=>{}});
 function TransitionChoice({option,theme,disabled,onPress}:{option:Option;theme:PluginScreenProps['theme'];disabled:boolean;onPress:()=>void}){
  const [hovered,setHovered]=useState(false),[focused,setFocused]=useState(false);
  const c=theme.colors;
- return <Pressable accessibilityRole="button" accessibilityLabel={`Choose transition: ${option.name}`} accessibilityHint="Review this transition before confirming the move." accessibilityState={{disabled}} disabled={disabled} onPress={onPress} onHoverIn={()=>setHovered(true)} onHoverOut={()=>setHovered(false)} onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)} style={({pressed})=>({flexGrow:1,flexBasis:200,minWidth:0,minHeight:44,paddingHorizontal:12,paddingVertical:10,flexDirection:'row',alignItems:'center',gap:12,borderWidth:1,borderColor:focused?c.accent:c.border,borderRadius:radii.control,backgroundColor:hovered||focused||pressed?c.surface2:c.surface0,opacity:disabled?.5:1})}>
+ const label=option.statusName&&option.statusName!==option.name?option.name+' → '+option.statusName:option.name;
+ return <Pressable accessibilityRole="button" accessibilityLabel={`Choose transition: ${label}`} accessibilityHint="Review this transition before confirming the move." accessibilityState={{disabled}} disabled={disabled} onPress={onPress} onHoverIn={()=>setHovered(true)} onHoverOut={()=>setHovered(false)} onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)} style={({pressed})=>({flexGrow:1,flexBasis:200,minWidth:0,minHeight:44,paddingHorizontal:12,paddingVertical:10,flexDirection:'row',alignItems:'center',gap:12,borderWidth:1,borderColor:focused?c.accent:c.border,borderRadius:radii.control,backgroundColor:hovered||focused||pressed?c.surface2:c.surface0,opacity:disabled?.5:1})}>
   <Icon name="ArrowRight" size={18} color={c.accent}/>
-  <Text style={{flex:1,minWidth:0,fontSize:14,lineHeight:20,color:c.foreground}}>{option.name}</Text>
+  <Text style={{flex:1,minWidth:0,fontSize:14,lineHeight:20,color:c.foreground}}>{label}</Text>
   <Icon name="ChevronRight" size={16} color={c.foregroundMuted}/>
  </Pressable>;
 }
@@ -110,7 +111,7 @@ export function BoardMoves({children,sprintId,theme,onChanged,onOptimistic,site,
  </View>}
  {(!busy && !choices && message && message!=='Issue moved.')?<MoveDiagnostics key={key} issueKey={key} sprintId={sprintId} status={sourceStatus.current} targets={targets} scope={JSON.stringify([site,operations.revision])} theme={theme} openJira={()=>void openExternal(site+'/browse/'+key)}/>:null}
  </View>:null}
- {selected?<TransitionDialog destinations={selected.destinations} projectId={projectId} onProjectChange={setProjectId} theme={theme} issueKey={key} site={site} column={selected.column} development={selected.development} fields={selected.fields??[]} values={values} message={message} busy={busy} onChange={(id,value)=>setValues(v=>({...v,[id]:value}))} onClose={()=>setSelected(undefined)} onConfirm={()=>void execute(selected)}/>:null}
+ {selected?<TransitionDialog destinations={selected.destinations} projectId={projectId} onProjectChange={setProjectId} theme={theme} issueKey={key} site={site} column={selected.statusName??selected.column} development={selected.development} fields={selected.fields??[]} values={values} message={message} busy={busy} onChange={(id,value)=>setValues(v=>({...v,[id]:value}))} onClose={()=>setSelected(undefined)} onConfirm={()=>void execute(selected)}/>:null}
  {children}
  </Context.Provider>;
 }

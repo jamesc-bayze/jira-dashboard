@@ -1,3 +1,4 @@
+import {exerciseAdapter} from './transition-adapter-fixture';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,stat,access} from 'node:fs/promises';
@@ -49,7 +50,8 @@ test('workflow resolves actual status IDs and fields; confirms transition before
  let starts=0;await performMove({transitionId:'21',statusId:'2',fields:{points:'3'}},[{...result.options[0],development:true}],workflow.transition,async()=>{starts++;assert.ok(h.calls.some(a=>a.includes('--transition-id')));return {workspaceId:'local'};});assert.equal(starts,1);
  const mutation=h.calls.find(a=>a.includes('--fields-json'))!;assert.deepEqual(JSON.parse(mutation[mutation.indexOf('--fields-json')+1]),{points:3});
  h.state.failWrite=true;await assert.rejects(performMove({transitionId:'21',statusId:'2'},[{...result.options[0],development:true}],workflow.transition,async()=>{starts++;return {workspaceId:'local'};}),/delivery could not be confirmed/);assert.equal(starts,1);
- h.state.ambiguous=true;await assert.rejects((await h.service.workflow(config,'TEST-1',['2','3'])).availableTransitions(),/multiple board statuses/);
+ h.state.ambiguous=true;await assert.rejects((await h.service.workflow(config,'TEST-1',['2','3'])).availableTransitions(),/same name/);
+ await assert.rejects((await h.service.workflow(config,'TEST-1',['2'])).availableTransitions(),/same name/);
  }finally{h.service.close();}
 });
 test('linked replies preserve visibility and refuse internal, unreadable or identifier-only restrictions',async()=>{
@@ -101,4 +103,12 @@ for(const stage of ['transitions','statuses'])test(`missing ${stage} reports the
   throw new TwgFailure('not-found');
  }));
  try{const workflow=await service.workflow(config,'TEST-1',['2','99999']);await assert.rejects(workflow.availableTransitions(),stage==='transitions'?/could not load transitions/:/workflow status lookup is unavailable/);assert.equal(mutations,0);}finally{service.close();}
+});
+
+test('reviewed Jira-only transition dispatches once through the adapter',async()=>{
+ const h=harness();
+ try{
+  await exerciseAdapter(config,()=>h.service.workflow(config,'TEST-1',['1','2']),'21',{points:'3'});
+  assert.equal(h.calls.filter(args=>args.includes('--transition-id')).length,1);
+ }finally{h.service.close();}
 });

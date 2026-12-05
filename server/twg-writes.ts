@@ -40,9 +40,9 @@ export function twgWrites(make=(path:string)=>new TwgConnection(path)){
     const discovered=transitions.parse(data(await cli.readTransitions(target,key).catch(error=>{if(error instanceof TwgFailure&&error.kind==='not-found')throw new Error('Jira could not load transitions for this issue. Check issue access and workflow permissions in Jira.');throw error;}),'jira.workitem.transition')).transitions;
     const known=statuses.parse(data(await cli.readStatuses(target,[...new Set(statusIds)]).catch(error=>{if(error instanceof TwgFailure&&error.kind==='not-found')throw new Error('Jira workflow status lookup is unavailable through Teamwork Graph. The issue has not been moved.');throw error;}),'jira.workitem.statuses.query'));
     return discovered.flatMap(t=>{
-     const matches=known.filter(s=>statusIds.includes(s.id)&&s.name===t.toName);
-     if(matches.length>1)throw new Error('Jira has multiple board statuses with the same name. Move this issue in Jira to avoid choosing the wrong destination.');
-     if(!matches.length)return [];
+     const matches=known.filter(s=>s.name===t.toName);
+     if(!matches.some(status=>statusIds.includes(status.id)))return [];
+     if(matches.length>1)throw new Error('Jira has multiple board or site statuses with the same name. Move this issue in Jira to avoid choosing the wrong destination.');
      const status=matches[0];
      return [{id:t.id,name:t.name,to:{id:status.id,name:status.name,statusCategory:{key:status.statusCategory?.key??''}},fields:Object.fromEntries((t.fields??[]).map(f=>[f.fieldId,{name:f.fieldName,required:f.required,schema:f.schema,operations:f.operations,allowedValues:f.allowedValues}]))}];
     });

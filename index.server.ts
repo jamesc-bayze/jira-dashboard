@@ -21,7 +21,8 @@ import {twgStart,twgPoll,twgCancel} from './shared/twg';
 import {twgSettings} from './server/twg-settings';
 import {testConnection} from './shared/connection-check';
 import {checkConnection} from './server/connection-check';
-import {projectStatuses,readMoves,moveIssue} from './shared/moves';
+import {projectStatuses,readMoves,moveIssue,previewTransitions,applyTransition} from './shared/moves';
+import {discoverTransitions,applyReviewedTransition,transitionReview,type TransitionSession} from './server/transitions';
 import {availableMoves,performMove,validateMove} from './server/moves';
 import {browserPreviews} from './server/browser-preview';
 import {prepareBrowserPreview,loadBrowserPreview} from './shared/attachments';
@@ -99,17 +100,43 @@ export default function contribute(server:PluginServerContext){
     if(current.values.transport==='twg'){const columns=await twgDashboard.columns(current.values,refresh);return boardColumnOptions(columns.map(c=>({name:c.name,statuses:c.statusIds.map(id=>({id}))})));}
     return fetchProjectStatuses(current.values,projectKey,refresh);
   });
+  async function transitionAdapter(config:import('./shared/contracts').Connection):Promise<{readBoard:typeof fetchBoard;session:TransitionSession}>{
+    if(config.transport==='mcp'){
+      assertMcpWrites(config);
+      const site=parseBoardUrl(config.boardUrl).site;
+      const writer=mcpWrites(await mcp.ensureConnection({hostId:config.mcpHostId,site}),site);
+      return {readBoard:mcpBoard,session:async(_,key)=>writer.workflow(key)};
+    }
+    if(config.transport==='twg'){
+      assertTwgWrites(config);
+      const columns=await twgDashboard.columns(config);
+      return {readBoard:twgDashboard.fetchBoard,session:(current,key)=>writes.workflow(current,key,columns.flatMap(column=>column.statusIds))};
+    }
+    return {readBoard:fetchBoard,session:issueSession};
+  }
+  async function transitions(config:import('./shared/contracts').Connection,key:string,sprintId:number){
+    const adapter=await transitionAdapter(config);
+    return discoverTransitions(config,key,sprintId,adapter.readBoard,adapter.session);
+  }
+  server.handle(previewTransitions,async({connectionRevision,key,sprintId},{paseo})=>{
+    const {scope,config}=await operationContext(connectionRevision,true);
+    return queue(paseo).read(scope,async()=>{
+      const {issue,options}=await transitions(config,key,sprintId);
+      return {sourceStatusId:issue.statusId,options:options.map(option=>({...option,review:transitionReview(scope,sprintId,issue,option)}))};
+    });
+  });
+  server.handle(applyTransition,async(input,{paseo})=>{
+    const {scope,config}=await operationContext(input.connectionRevision,true);
+    return applyReviewedTransition(queue(paseo),scope,input,()=>transitions(config,input.key,input.sprintId),()=>verifyOperation(scope));
+  });
   async function moves(config:Parameters<typeof availableMoves>[0],key:string,sprintId:number,items:Parameters<typeof availableMoves>[3],paseo:Parameters<typeof boardWorkspaceLinks>[0]){
     const hasWorkspace=async()=>{
       const result=await boardWorkspaceLinks(paseo,config,[key]);
       if(result.workspaceWarning)throw Error('Workspace links could not be checked. Refresh and try the move again.');
       return !!result.links[key];
     };
-    if(config.transport==='mcp'){assertMcpWrites(config);const site=parseBoardUrl(config.boardUrl).site;const writer=mcpWrites(await mcp.ensureConnection({hostId:config.mcpHostId,site}),site);return availableMoves(config,key,sprintId,items,mcpBoard,async()=>writer.workflow(key),hasWorkspace);}
-    if(config.transport!=='twg')return availableMoves(config,key,sprintId,items,fetchBoard,issueSession,hasWorkspace);
-    assertTwgWrites(config);
-    const columns=await twgDashboard.columns(config);
-    return availableMoves(config,key,sprintId,items,twgDashboard.fetchBoard,(c,k)=>writes.workflow(c,k,columns.flatMap(column=>column.statusIds)),hasWorkspace);
+    const adapter=await transitionAdapter(config);
+    return availableMoves(config,key,sprintId,items,adapter.readBoard,adapter.session,hasWorkspace);
   }
   server.handle(readMoves,async({key,sprintId},{paseo})=>{
     const current=await settings.read();if(current.status!=='ready')throw new Error('Configure Jira first.');
