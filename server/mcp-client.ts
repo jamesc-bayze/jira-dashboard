@@ -8,6 +8,7 @@ import {mcpToolData, mcpIdentity} from './mcp-identity';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StreamableHTTPClientTransport, type StreamableHTTPClientTransportOptions} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import {UnauthorizedError} from '@modelcontextprotocol/sdk/client/auth.js';
+import {OperationDeliveryFailure,transportPause} from './operation-errors';
 import {MCP_ENDPOINT, McpOAuthSession} from './mcp-oauth';
 
 export class McpConnectionFailure extends Error {
@@ -118,7 +119,7 @@ export class JiraMcpConnection {
       stage='binding';const after=this.verifiedBinding();
       if(after.accountId!==binding.accountId||after.cloudId!==binding.cloudId||after.siteUrl!==binding.siteUrl)throw new Error();
       return data;
-    }catch {mcpFailure(stage==='transport'?'write.transport.failed':stage==='decode'?'write.decode.failed':'write.binding.failed');throw new Error('Jira change delivery could not be confirmed. Refresh the issue and check Jira before retrying.');}
+    }catch(error) {mcpFailure(stage==='transport'?'write.transport.failed':stage==='decode'?'write.decode.failed':'write.binding.failed');throw new OperationDeliveryFailure('Jira change delivery could not be confirmed. Refresh the issue and check Jira before retrying.',error instanceof UnauthorizedError?'auth':transportPause(error));}
   }
   async readContentTool(name:McpContentTool,args:Record<string,unknown>){
     const binding=this.verifiedBinding();

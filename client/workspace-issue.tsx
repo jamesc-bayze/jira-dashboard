@@ -1,4 +1,5 @@
 import {type} from './design';
+import {OperationsProvider,OperationFeedback} from './operations';
 import {IconAction} from './icon-action';
 import {IssueMeta} from './issue-meta';
 import {IssueRelationships} from './issue-relationships';
@@ -17,7 +18,8 @@ import {connection,workspaceIssueLink,readWorkspaceIssue} from '../shared/contra
 import {detectIssue,issueKeys} from '../shared/issue-detection';
 import {openExternal} from './web';
 export const OpenWorkspaceIssue=createContext<(workspaceId:string)=>void>(()=>{});
-export function WorkspaceIssue({workspaceId,theme,host}:PluginWorkspacePanelProps){
+export function WorkspaceIssue(props:PluginWorkspacePanelProps){return <OperationsProvider hostId={props.host.id}><WorkspaceIssueBody {...props}/></OperationsProvider>;}
+function WorkspaceIssueBody({workspaceId,theme,host}:PluginWorkspacePanelProps){
  const settings=useSettings(connection);const mcpPreview=settings.status==='ready'&&settings.values.transport==='mcp';const readOnly=mcpPreview&&!settings.values.mcpWrites||settings.status==='ready'&&settings.values.transport==='twg'&&!settings.values.twgWrites;
  const revision=settings.status==='ready'?settings.revision:'';
  const [descriptionExpanded,setDescriptionExpanded]=useState(true);
@@ -58,6 +60,7 @@ export function WorkspaceIssue({workspaceId,theme,host}:PluginWorkspacePanelProp
    {error?<Text accessibilityRole="alert" style={{color:c.statusDanger,fontSize:13,lineHeight:20}}>{error.message.replace(/^Request failed: /,'').replace(/\s+requestType=.*$/,'')}</Text>:loading?<Text style={{color:c.foregroundMuted}}>Loading Jira issue…</Text>:detected.status==='ambiguous'?<Text style={{color:c.foregroundMuted,lineHeight:20}}>Multiple Jira issue keys found. This workspace’s issue is ambiguous.</Text>:!data?<Text style={{color:c.foregroundMuted}}>No Jira issue found.</Text>:<>
     <Text selectable style={{color:c.foreground,...type.title}}>{data.issue.summary}</Text>
     <IssueMeta issue={data.issue} theme={theme}/>
+    <OperationFeedback issueKey={data.issue.key} theme={theme}/>
     <View style={{gap:10}}><View style={{flexDirection:'row'}}><SectionHeading title="Description" icon="FileText" theme={theme} expanded={descriptionExpanded} onPress={()=>setDescriptionExpanded(!descriptionExpanded)}/></View><View style={{display:descriptionExpanded?'flex':'none',gap:10}}><JiraContent onOpenJira={()=>void openExternal(`${data.site}/browse/${encodeURIComponent(data.issue.key)}`)} blocks={data.details.richDescription??[]} theme={theme}/></View></View>
     <IssueRelationships value={data.details.relationships} theme={theme}/>
     <View style={{borderTopWidth:1,borderTopColor:c.border,paddingTop:16,gap:16}}><Text style={{color:c.foreground,fontWeight:'400',fontSize:14}}>Jira fields</Text><IssueFields issue={data.issue} details={data.details} theme={theme}/></View>

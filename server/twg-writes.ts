@@ -4,6 +4,7 @@ import {join} from 'node:path';
 import {z} from 'zod';
 import {TwgConnection} from './twg-client';
 import {TwgFailure} from './twg-errors';
+import {OperationFailure} from './operation-errors';
 import {decodeTwgIssue} from './twg-issue';
 import {parseBoardUrl} from './jira';
 import {normalizeComment} from './comments';
@@ -29,7 +30,7 @@ export function twgWrites(make=(path:string)=>new TwgConnection(path)){
  }
  async function mutate<T>(label:string,fn:()=>Promise<T>):Promise<T>{
   try{return await fn();}catch(e){
-   if(e instanceof TwgFailure&&['auth','forbidden','not-found','rate-limit','missing-cli'].includes(e.kind))throw e;
+   if(e instanceof TwgFailure&&['auth','forbidden','not-found','rate-limit','missing-cli'].includes(e.kind))throw new OperationFailure(e.kind==='auth'||e.kind==='forbidden'?'auth':e.kind==='rate-limit'?'rate-limit':'rejected',e.message);
    throw new Error(`${label} delivery could not be confirmed. Refresh the issue and check Jira before retrying.`);
   }
  }

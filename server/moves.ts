@@ -23,7 +23,8 @@ export async function availableMoves(config:Connection,key:string,sprintId:numbe
  });
  return {jira,options,issue};
 }
-export async function performMove(input:{transitionId:string;statusId:string;projectId?:string;jiraOnly?:boolean;fields?:Record<string,string>},options:Awaited<ReturnType<typeof availableMoves>>['options'],transition:(id:string,fields?:Record<string,unknown>)=>Promise<unknown>,start:()=>Promise<{workspaceId:string;warning?:string}>){
+type MoveInput={transitionId:string;statusId:string;projectId?:string;jiraOnly?:boolean;fields?:Record<string,string>};
+export function validateMove(input:MoveInput,options:Awaited<ReturnType<typeof availableMoves>>['options']){
  const target=options.find(o=>o.id===input.transitionId&&o.statusId===input.statusId);
  if(!target)throw new Error('This transition is no longer available. Refresh and choose again.');
  if(input.jiraOnly&&target.development)throw Error('The linked workspace has changed. Refresh and choose the move again.');
@@ -32,6 +33,10 @@ export async function performMove(input:{transitionId:string;statusId:string;pro
   if(target.destinations.length>1&&!input.projectId)throw Error('Choose a Paseo project before moving this issue.');
  }
  const fields=transitionValues(target.fields??[],input.fields??{});
+ return {target,fields};
+}
+export async function performMove(input:MoveInput,options:Awaited<ReturnType<typeof availableMoves>>['options'],transition:(id:string,fields?:Record<string,unknown>)=>Promise<unknown>,start:()=>Promise<{workspaceId:string;warning?:string}>){
+ const {target,fields}=validateMove(input,options);
  await transition(target.id,fields);
  if(target.development){
   try{return await start();}

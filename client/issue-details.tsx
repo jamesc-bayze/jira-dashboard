@@ -1,4 +1,5 @@
 import {type} from './design';
+import {OperationFeedback} from './operations';
 import {FocusScope} from './focus-scope';
 import {IconAction} from './icon-action';
 import {IssueMeta} from './issue-meta';
@@ -33,6 +34,7 @@ export function IssueDetails({activity,issueNavigation,startAvailable=true,conte
  return <DetailsShell panelCollapsed={panelCollapsed} onTogglePanel={onTogglePanel} onResizePanel={onResizePanel} presentation={presentation} panelWidth={panelWidth} issueKey={issue.key} theme={theme} onClose={onClose}>
   {issueNavigation?<IssueNavigation {...issueNavigation} theme={theme}/>:null}
   <Text selectable style={{color:c.foreground,...type.title}}>{issue.summary}</Text>
+  <OperationFeedback issueKey={issue.key} theme={theme}/>
   <StartWork activity={activity} showLabel linkedWorkspace={issue.linkedWorkspace} canStart={startAvailable&&canStartWork(issue)} mappingReady={mappingReady} onConfigureMapping={startAvailable?onConfigureMapping:undefined} theme={theme} navigation={navigation} issueKey={issue.key} sprintId={sprintId} onStarted={onStarted} footer={
    <IssueMeta grow issue={issue} theme={theme}><IconAction dense role="link" theme={theme} label="Open in Jira" icon="ExternalLink" align="left" onPress={onOpenJira}/></IssueMeta>
   }/>

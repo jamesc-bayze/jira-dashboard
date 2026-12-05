@@ -101,6 +101,7 @@ See the [credential security audit](https://github.com/mbranicky/jira-dashboard/
 | [Jira setup and scopes](https://github.com/mbranicky/jira-dashboard/blob/main/docs/JIRA_SETUP.md) | Complete token scopes, permissions, credentials and troubleshooting |
 | [Connectivity options](https://github.com/mbranicky/jira-dashboard/blob/main/docs/JIRA_CONNECTIVITY_OPTIONS.md) | REST, MCP and CLI authentication alternatives and evaluation plan |
 | [Known limitations](https://github.com/mbranicky/jira-dashboard/blob/main/docs/KNOWN_LIMITATIONS.md) | Supported clients and current boundaries |
+| [Jira operation feedback](docs/DEV-35_OPERATIONS.md) | Next-minor development: shared status, cancel-unsent and uncertain-delivery recovery (unreleased) |
 | [Testing](https://github.com/mbranicky/jira-dashboard/blob/main/docs/TESTING.md) | Unit, integration and browser workflow tests using synthetic data |
 | [Specification](https://github.com/mbranicky/jira-dashboard/blob/main/SPECIFICATION.md) · [Design](https://github.com/mbranicky/jira-dashboard/blob/main/DESIGN.md) | Behavior and interface decisions |
 | [Changelog](https://github.com/mbranicky/jira-dashboard/blob/main/CHANGELOG.md) | Release history |

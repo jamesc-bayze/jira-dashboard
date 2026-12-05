@@ -8,7 +8,7 @@ export const commentSchema=z.object({id:z.string(),parentId:z.string().nullable(
 export type JiraComment=z.infer<typeof commentSchema>;
 const key=z.string().regex(/^[A-Z][A-Z0-9_]*-[1-9]\d*$/);
 export const listComments=defineRpc({name:'comments.list',input:z.object({key,startAt:z.number().int().nonnegative().default(0)}),output:z.object({site:z.string(),comments:z.array(commentSchema),nextStart:z.number().int().nullable(),total:z.number()})});
-export const postComment=defineRpc({name:'comments.post',input:z.object({key,markdown:z.string().trim().min(1).max(16000),requestId:z.string().uuid(),parentId:z.string().regex(/^\d+$/).optional()}),output:commentSchema});
+export const postComment=defineRpc({name:'comments.post',input:z.object({key,connectionRevision:z.string().optional(),markdown:z.string().trim().min(1).max(16000),requestId:z.string().uuid(),parentId:z.string().regex(/^\d+$/).optional()}),output:commentSchema});
 
 export function safeLink(value:unknown):string|undefined{
  if(typeof value!=='string')return;

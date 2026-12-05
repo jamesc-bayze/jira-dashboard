@@ -1,4 +1,5 @@
 import {assertRestConnection} from '../shared/connection-mode';
+import {rejectedResponse} from './operation-errors';
 import {authorization} from './credentials';
 import {metadataFetch} from './metadata-cache';
 import {z} from 'zod';
@@ -26,7 +27,7 @@ export async function commentsSession(config:Connection,fetcher:typeof fetch=met
   if(!response.ok){
    if(body!==undefined&&response.status>=500)throw new Error('Comment delivery could not be confirmed. Refresh comments and check Jira before posting again.');
    const messages:Record<number,string>={400:'Jira rejected the comment or its visibility settings.',401:'Jira rejected the token or comment scopes. Check the Jira setup guide.',403:'Jira denied comment access. Check project permissions and comment visibility.',404:'Issue or comment not found, or no longer visible.',429:'Jira rate limit reached. Wait before trying again.'};
-   throw new Error(messages[response.status]??`Jira comments request failed (HTTP ${response.status}).`);
+   throw rejectedResponse(response.status,messages[response.status]??`Jira comments request failed (HTTP ${response.status}).`,response.headers.get('retry-after'));
   }
   try{return await response.json();}catch{throw new Error(body===undefined?'Jira returned an invalid comments response.':'Comment delivery could not be confirmed. Refresh comments and check Jira before posting again.');}
  };

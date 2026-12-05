@@ -2,6 +2,7 @@ import {ThemedSwitch} from './settings-ui';
 import {fieldStyle,useControlHeight} from './design';
 import {DetailsPanel} from './details-panel';
 import {StartWorkProvider} from './start-work-state';
+import {OperationsProvider,OperationsMenu,useOperations} from './operations';
 import {radii,columnGeometry} from './radii';
 import {MobileColumns} from './mobile-columns';
 import {useDisplayPreferences} from './display-preferences';
@@ -97,9 +98,10 @@ function Editor({theme,layout,hostId,initial,onSave,saving,error,saved,setSaved}
     <View style={{flexDirection:'row',justifyContent:'flex-end',borderTopWidth:1,borderTopColor:theme.colors.border,paddingTop:12}}><Action theme={theme} icon="Check" primary disabled={saving||!dirty||!draft.boardUrl.trim()||(draft.transport==='twg'? !(draft.twgExecutable??'twg').trim()||!(draft.twgProfile??'default').trim():draft.transport==='mcp'?false:!draft.envPath.trim())} label={saving?'Saving…':'Save connection'} onPress={()=>{setIntervalTouched(true);if(!validInterval)return;void onSave({...nextConnection,...(draft.transport==='mcp'?{mcpHostId:hostId}:{})}).then(ok=>setSaved(ok));}}/></View>
   </View>;
 }
-export function Dashboard(props:PluginScreenProps){return <StartWorkProvider key={props.host.id}><DashboardBody {...props}/></StartWorkProvider>;}
+export function Dashboard(props:PluginScreenProps){return <OperationsProvider hostId={props.host.id}><StartWorkProvider key={props.host.id}><DashboardBody {...props}/></StartWorkProvider></OperationsProvider>;}
 type OptimisticMove={statusId:string;sourceStatus:string;pending:boolean;rollback?:OptimisticMove};
 function DashboardBody({host,theme,layout,navigation}:PluginScreenProps){
+  const operations=useOperations();
   const [focusDirection,setFocusDirection]=useState<'previous'|'next'>();
   const display=useDisplayPreferences(host.id);
   const boardScroll=useRef<ScrollView>(null);
@@ -136,6 +138,20 @@ function DashboardBody({host,theme,layout,navigation}:PluginScreenProps){
   const board=useQuery({queryKey:['jira-board',host.id,sprintKey,revision,sprint],queryFn:()=>rpc(sprint?{sprintId:sprint}:{}),enabled:configured&&!editing&&preferences.status==='ready',retry:false,refetchInterval:settings.status==='ready'?settings.values.refreshSeconds*1000:false,refetchIntervalInBackground:false});
   const moveScope=JSON.stringify([host.id,sprintKey,revision,sprint]);
   const [optimisticMoves,setOptimisticMoves]=useState<Record<string,OptimisticMove>>({});
+  useEffect(()=>{
+    setOptimisticMoves(previous=>{
+      const next={...previous};let changed=false;
+      const latest=new Map<string,(typeof operations.feed.receipts)[number]>();
+      for(const receipt of operations.feed.receipts){const prior=latest.get(receipt.issueKey);if(receipt.kind==='move'&&(!prior||receipt.createdAt>=prior.createdAt))latest.set(receipt.issueKey,receipt);}
+      for(const receipt of latest.values()){
+        const id=moveScope+receipt.issueKey;
+        if(next[id]?.pending&&(receipt.state==='failed'||receipt.state==='cancelled'||receipt.reviewedAt)){
+          const prior=next[id].rollback;if(prior)next[id]=prior;else delete next[id];changed=true;
+        }
+      }
+      return changed?next:previous;
+    });
+  },[operations.feed.receipts,moveScope]);
   function updateMove(key:string,statusId:string|undefined,pending=true){
     const id=moveScope+key;
     setOptimisticMoves(previous=>{
@@ -162,6 +178,8 @@ function DashboardBody({host,theme,layout,navigation}:PluginScreenProps){
     });
   },[board.data,moveScope]);
   const data=board.data?{...board.data,issues:board.data.issues.map(issue=>{
+    const receipt=operations.feed.receipts.filter(r=>r.kind==='move'&&r.issueKey===issue.key).sort((a,b)=>b.createdAt-a.createdAt)[0];
+    if(receipt?.state==='unknown'&&!receipt.reviewedAt&&receipt.observation)return {...issue,statusId:receipt.observation.statusId,status:board.data!.columns.find(c=>c.statusIds.includes(receipt.observation!.statusId))?.name??issue.status};
     const move=optimisticMoves[moveScope+issue.key];
     return move?{...issue,statusId:move.statusId,status:board.data!.columns.find(c=>c.statusIds.includes(move.statusId))?.name??issue.status}:issue;
   })}:undefined;
@@ -227,7 +245,7 @@ function DashboardBody({host,theme,layout,navigation}:PluginScreenProps){
       {!layout.compact?<Text style={{...muted,fontSize:11}}>Keyboard: / search · J next issue · K previous issue · Enter open focused issue</Text>:null}
       {data?.workspaceWarning?<Text accessibilityRole="alert" style={{...muted,fontSize:13}}>{data.workspaceWarning}</Text>:null}
       {<BoardFilterBar resetKey={sprintKey} theme={theme} issues={data?.issues??[]} filters={filters} search={search} onChange={(filters,search)=>updateBoard(sprintKey,{filters,search})} views={preferences.status==='ready'?preferences.values.viewsByBoard[sprintKey]??[]:[]} disabled={preferences.status!=='ready'||preferences.saving} onSave={async views=>preferences.status==='ready'&&await preferences.save({...preferences.values,viewsByBoard:{...preferences.values.viewsByBoard,[sprintKey]:views}},preferences.revision)} renderToolbar={renderToolbar}/>}
-      {data?<View style={{flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:12}}><Text style={{...muted,fontSize:11,fontVariant:['tabular-nums']}}>{`${filtered.length} of ${data.issues.length}`} issues</Text><View style={{flexDirection:'row',alignItems:'center',gap:5}}><View style={{width:12,height:12,flexShrink:0,alignItems:'center',justifyContent:'center'}}>{board.isFetching?<ActivityIndicator size={12} color={theme.colors.accent}/>:<Icon name="Clock3" size={12} color={theme.colors.foregroundMuted}/>}</View><Text style={{...muted,fontSize:11,fontVariant:['tabular-nums']}}>Updated {new Date(data.checkedAt).toLocaleTimeString()}</Text></View></View>:null}
+      {data?<View style={{flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:12}}><Text style={{...muted,fontSize:11,fontVariant:['tabular-nums']}}>{`${filtered.length} of ${data.issues.length}`} issues</Text><View style={{flexDirection:'row',alignItems:'center',gap:5}}><View style={{width:12,height:12,flexShrink:0,alignItems:'center',justifyContent:'center'}}>{board.isFetching?<ActivityIndicator size={12} color={theme.colors.accent}/>:<Icon name="Clock3" size={12} color={theme.colors.foregroundMuted}/>}</View><Text style={{...muted,fontSize:11,fontVariant:['tabular-nums']}}>Updated {new Date(data.checkedAt).toLocaleTimeString()}</Text></View><OperationsMenu theme={theme} site={data.site}/></View>:null}
     </View>
     {settings.status==='error'||settings.status==='invalid'?<Text accessibilityRole="alert" style={text}>Connection settings could not be loaded. Open Settings to retry.</Text>:null}
     {filters.activity?.length&&activity.isFetching?<Text style={muted}>Updating activity filters…</Text>:null}

@@ -1,4 +1,5 @@
 import {normalizeRelationships} from '../shared/relationships';
+import {rejectedResponse} from './operation-errors';
 import {descriptionDocument} from './jira-html';
 import {assertRestConnection} from '../shared/connection-mode';
 import {metadataFetch} from './metadata-cache';
@@ -102,12 +103,13 @@ export async function issueSession(config:Connection,key:string,fetcher:typeof f
     if(!response.ok){
       let reason='';
       try{const body=await response.json() as {errorMessages?:string[];errors?:Record<string,string>};reason=[...(body.errorMessages??[]),...Object.entries(body.errors??{}).map(([field,message])=>field+': '+message)].join(' ');}catch{}
-      throw new Error(redactCredentials(reason,auth).slice(0,3000)||`Jira ${transitionId?'status update':'workflow lookup'} failed (HTTP ${response.status}). Check token scopes, workflow requirements and permissions.`);
+      throw rejectedResponse(response.status,redactCredentials(reason,auth).slice(0,3000)||`Jira ${transitionId?'status update':'workflow lookup'} failed (HTTP ${response.status}). Check token scopes, workflow requirements and permissions.`,response.headers.get('retry-after'));
     }
     if(transitionId)return null;
     try{return await response.json();}catch{throw new Error('Jira returned an invalid workflow response.');}
   }
   return {
+    async status(){return z.object({fields:z.object({status:z.object({id:z.string()})})}).parse(await request('?fields=status')).fields.status.id;},
     async details(sprintId:number){
       const {id}=parseBoardUrl(config.boardUrl);
       const get=createReader(cloudId,()=>loadCredentials(config.envPath),fetcher);

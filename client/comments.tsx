@@ -1,4 +1,6 @@
 import {IconAction} from './icon-action';
+import {useOperations} from './operations';
+import {unresolvedOperation} from '../shared/operations';
 import {radii} from './radii';
 import {createDraftStore,draftStorageKey,readDraftIdentity,type CommentDraft} from '../shared/comment-drafts';
 import {localDraftStorage,requiresDurableDeliveryMarker} from './web';
@@ -28,6 +30,8 @@ export function IssueComments({issueKey,hostId,theme,readOnly=false,connectionRe
  return <>{!readOnly&&identity.error?<View><Text accessibilityRole="alert" style={{color:theme.colors.statusDanger}}>Could not verify the account for private drafts.</Text><Action theme={theme} label="Retry draft identity" icon="RefreshCw" onPress={()=>void identity.refetch()}/></View>:null}<Comments key={`${scope??hostId}/${issueKey}/${connectionRevision}/${readOnly||!scope||!!identity.error}`} draftScope={scope} readOnly={readOnly||!scope||!!identity.error} connectionRevision={connectionRevision} issueKey={issueKey} hostId={hostId} theme={theme}/></>;
 }
 function Comments({issueKey,hostId,theme,readOnly,connectionRevision,draftScope}:{issueKey:string;hostId:string;theme:Theme;readOnly:boolean;connectionRevision:string;draftScope?:string}){
+ const operations=useOperations();
+ const blocked=operations.feed.receipts.some(r=>r.issueKey===issueKey&&r.kind==='comment'&&unresolvedOperation(r));
  const [expanded,setExpanded]=useState(true);
  const c=theme.colors;const read=useRpc(listComments);const post=useRpc(postComment);const cache=useQueryClient();
  const draftKey=draftScope??'';const identify=useRpc(readDraftIdentity);
@@ -45,19 +49,33 @@ function Comments({issueKey,hostId,theme,readOnly,connectionRevision,draftScope}
   update({...draft,text});input.current?.focus();
  }
  async function submit(){
-  if(readOnly||!draft||!draft.text.trim()||posting.current||draft.uncertain)return;
+  if(readOnly||blocked||!draft||!draft.text.trim()||posting.current||draft.uncertain)return;
   posting.current=true;setRefreshFeedback('');setBusy(true);setError('');const submitted=draft;
+  const receipt={id:submitted.requestId,issueKey,kind:'comment' as const,createdAt:Date.now(),updatedAt:0};let sent=false;
   try{
    const identity=await identify({});
    if(draftStorageKey(hostId,identity.site,identity.accountId,issueKey)!==draftKey)throw Error('Jira account changed. Reopen this issue before posting.');
    // Persist uncertainty before sending: a reload during delivery must never enable a blind retry.
    const deliverySaved=update({...submitted,uncertain:true});
    if(requiresDurableDeliveryMarker&&!deliverySaved)throw Error('Could not save delivery state on this device. Copy your draft and free device storage before posting.');
-   await post({key:issueKey,markdown:submitted.text,requestId:submitted.requestId,parentId:submitted.parent?.id});
+   operations.record({...receipt,state:'queued'});sent=true;
+   const result=await post({key:issueKey,connectionRevision:connectionRevision||undefined,markdown:submitted.text,requestId:submitted.requestId,parentId:submitted.parent?.id});
+   operations.record({...receipt,state:'confirmed',resultId:result.id,updatedAt:0});
    update(undefined);setNotice(submitted.parent?'Linked reply posted.':'Comment posted.');
    await cache.invalidateQueries({queryKey}).catch(()=>{});
-  }catch(e){setError(message(e));update({...submitted,uncertain:true});}
-  finally{posting.current=false;setBusy(false);}
+  }catch(e){if(sent)operations.record({...receipt,state:'unknown',code:'delivery'});setError(message(e));update({...submitted,uncertain:true});}
+  finally{posting.current=false;setBusy(false);operations.refresh();}
+ }
+ async function allowAnotherAttempt(){
+  if(!draft||busy)return;setBusy(true);setError('');
+  try{
+   const receipt=operations.feed.receipts.find(r=>r.id===draft.requestId);
+   if(receipt?.state==='queued'||receipt?.state==='submitted')throw Error('This comment is still being sent. Wait for its outcome before another attempt.');
+   if(receipt?.state==='confirmed')throw Error('Jira confirmed this comment. Refresh comments and discard this draft.');
+   if(!receipt)operations.record({id:draft.requestId,issueKey,kind:'comment',state:'unknown',createdAt:Date.now(),updatedAt:0});
+   if(!receipt||receipt.state==='unknown')await operations.review(draft.requestId);
+   update({...draft,uncertain:false,requestId:newId()});
+  }catch(e){setError(message(e));}finally{setBusy(false);}
  }
  async function refreshForReview(){
   setRefreshFeedback('');
@@ -77,8 +95,8 @@ function Comments({issueKey,hostId,theme,readOnly,connectionRevision,draftScope}
   </View>
   <Text style={{color:c.foregroundMuted,fontSize:11,lineHeight:17}}>Markdown: **bold**, *italic*, lists, headings, quotes, links and code. Use Preview to check formatting.</Text>
   {error?<Text accessibilityRole="alert" style={{color:c.statusDanger,fontSize:13,lineHeight:19}}>{error}</Text>:null}
-  {draft.uncertain?<><Text style={{color:c.foregroundMuted,fontSize:12,lineHeight:18}}>Refresh the comments and compare them with your draft. If you find your comment, discard the draft. If delivery is still unclear, check Jira before trying again.</Text><Action theme={theme} label={query.isFetching?'Refreshing comments…':'Refresh comments'} icon="RefreshCw" disabled={query.isFetching} onPress={()=>void refreshForReview()}/>{refreshFeedback?<Text accessibilityLiveRegion="polite" style={{color:c.foregroundMuted,fontSize:12}}>{refreshFeedback}</Text>:null}<Action theme={theme} label="I checked — enable another attempt" disabled={query.isFetching} icon="RotateCcw" onPress={()=>{update({...draft,uncertain:false,requestId:newId()});setError('');}}/></>:null}
-  <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}><Action theme={theme} primary icon="Send" label={busy?'Posting…':draft.parent?'Post linked reply':'Post comment'} onPress={()=>void submit()} disabled={busy||!!draft.uncertain||!draft.text.trim()}/><Action theme={theme} icon="X" label="Discard" onPress={()=>{update(undefined);setError('');}} disabled={busy}/></View>
+  {draft.uncertain?<><Text style={{color:c.foregroundMuted,fontSize:12,lineHeight:18}}>Refresh the comments and compare them with your draft. If you find your comment, discard the draft. If delivery is still unclear, check Jira before trying again.</Text><Action theme={theme} label={query.isFetching?'Refreshing comments…':'Refresh comments'} icon="RefreshCw" disabled={query.isFetching} onPress={()=>void refreshForReview()}/>{refreshFeedback?<Text accessibilityLiveRegion="polite" style={{color:c.foregroundMuted,fontSize:12}}>{refreshFeedback}</Text>:null}<Action theme={theme} label="I checked — enable another attempt" disabled={query.isFetching||busy} icon="RotateCcw" onPress={()=>void allowAnotherAttempt()}/></>:null}
+  <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}><Action theme={theme} primary icon="Send" label={busy?'Posting…':draft.parent?'Post linked reply':'Post comment'} onPress={()=>void submit()} disabled={busy||blocked||!!draft.uncertain||!draft.text.trim()}/><Action theme={theme} icon="X" label="Discard" onPress={()=>{update(undefined);setError('');}} disabled={busy}/></View>
  </View>:null;
  return <View style={{borderTopWidth:1,borderTopColor:c.border,paddingTop:12,gap:10,minWidth:0}}>
   <View style={{flexDirection:'row',alignItems:'center',gap:8}}><SectionHeading title={`Comments${query.data?` (${query.data.pages[0]!.total})`:''}`} icon="MessageSquare" theme={theme} expanded={expanded} onPress={()=>setExpanded(!expanded)}/>{iconButton('Refresh comments','RefreshCw',()=>void query.refetch(),query.isFetching)}</View>

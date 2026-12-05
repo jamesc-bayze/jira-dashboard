@@ -25,6 +25,8 @@ export function registryRpc(){
  const name=request.url.split('/').pop()!;
  const responses:Record<string,unknown>={'board.read':registryBoard,'issue.details':registryDetails,'attachments.list':{site,files:[]},'attachments.settings':{enabled:true,uploadLimit:25000000},'comments.draft-identity':{site:'https://example.atlassian.net',accountId:'demo-account-01'},
     'comments.list':{site,comments:[{id:'1',parentId:null,author:'Sam Taylor',created:'2026-11-03T09:30:00Z',updated:null,restricted:false,blocks:[{kind:'paragraph',runs:[{text:'The updated flow is ready for review. Keyboard navigation and the mobile layout are covered.'}]}]}],nextStart:null,total:1},'project.statuses':[{id:'IN PROGRESS',name:'IN PROGRESS',issueTypes:['Story','Bug','Test'],statusIds:['2']}]};
+ // Updated by Cypress Author, 2026-12-05: the gallery has no submitted Jira operations.
+ if(name==='operations.list')return request.reply({receipts:[],pause:null,scopeKey:'gallery-account'});
  if(!(name in responses))throw Error(`Unexpected preview RPC: ${name}`);
  request.reply({body:responses[name]});
  }).as('previewRpc');

@@ -1,4 +1,5 @@
 import {assertRestConnection} from '../shared/connection-mode';
+import {rejectedResponse} from './operation-errors';
 import {authorization} from './credentials';
 import {metadataFetch} from './metadata-cache';
 import {randomUUID} from 'node:crypto';
@@ -21,7 +22,7 @@ export async function attachmentsSession(config:Connection,fetcher:typeof fetch=
   const auth=await loadCredentials(config.envPath);
   let response:Response;
   try{response=await fetcher(`https://api.atlassian.com/ex/jira/${cloudId}${path}`,{method:options.body?'POST':'GET',redirect:'error',signal:timeout(60000),headers:{Authorization:authorization(auth),Accept:options.range?'*/*':'application/json',...(options.range?{Range:options.range}:{}),...(options.body?{'Content-Type':options.contentType!,'X-Atlassian-Token':'no-check'}:{})},...(options.body?{body:options.body}:{})});}catch{throw new Error(options.body?'Upload delivery could not be confirmed. Refresh attachments and check Jira before uploading again.':'Cannot fetch the attachment. Check the connection or open it in Jira.');}
-  if(!response.ok)throw new Error(options.body&&response.status>=500?'Upload delivery could not be confirmed. Refresh attachments and check Jira before uploading again.':`Jira attachment request failed (HTTP ${response.status}). Check token scopes, permissions and upload limits.`);
+  if(!response.ok)throw rejectedResponse(response.status,options.body&&response.status>=500?'Upload delivery could not be confirmed. Refresh attachments and check Jira before uploading again.':`Jira attachment request failed (HTTP ${response.status}). Check token scopes, permissions and upload limits.`,response.headers.get('retry-after'));
   return response;
  };
  return {site,request,identity:JSON.stringify([site,'rest',config.envPath])};
@@ -77,12 +78,12 @@ export function attachmentUploads(){
    if(u.received!==u.size)throw new Error('File transfer is incomplete.');
    u.result=(async()=>{
     const meta=await settings(session);if(!meta.enabled||u.size>meta.uploadLimit)throw new Error('Jira upload settings changed.');
-    if(session.upload){try{const uploaded=await session.upload(u.key,u.filename,Buffer.concat(u.chunks));try{return z.array(z.unknown()).min(1).parse(uploaded).map(normalize);}catch{throw new Error('Upload response could not be confirmed. Refresh attachments and check Jira before uploading again.');}}catch(e){throw new Error(e instanceof Error?e.message:'Upload delivery could not be confirmed. Check Jira before uploading again.');}finally{u.chunks=[];}}
+    if(session.upload){try{const uploaded=await session.upload(u.key,u.filename,Buffer.concat(u.chunks));try{return z.array(z.unknown()).min(1).parse(uploaded).map(normalize);}catch{throw new Error('Upload response could not be confirmed. Refresh attachments and check Jira before uploading again.');}}catch(e){if(e instanceof Error)throw e;throw new Error('Upload delivery could not be confirmed. Check Jira before uploading again.');}finally{u.chunks=[];}}
     const boundary=`paseo-${randomUUID()}`;const filename=u.filename.replace(/"/g,'%22');
     const mime=/^[a-zA-Z0-9.+-]+\/[a-zA-Z0-9.+-]+$/.test(u.mimeType)?u.mimeType:'application/octet-stream';
     const data=Buffer.concat([Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${filename}"\r\nContent-Type: ${mime}\r\n\r\n`),...u.chunks,Buffer.from(`\r\n--${boundary}--\r\n`)]);
     try{const response=await session.request(`/rest/api/3/issue/${u.key}/attachments`,{body:data,contentType:`multipart/form-data; boundary=${boundary}`});try{return z.array(z.unknown()).min(1).parse(await response.json()).map(normalize);}catch{throw new Error('Upload response could not be confirmed. Refresh attachments and check Jira before uploading again.');}}
-    catch(e){throw new Error(e instanceof Error?e.message:'Upload delivery could not be confirmed. Check Jira before uploading again.');}
+    catch(e){if(e instanceof Error)throw e;throw new Error('Upload delivery could not be confirmed. Check Jira before uploading again.');}
     finally{u.chunks=[];}
    })();return u.result;
   },

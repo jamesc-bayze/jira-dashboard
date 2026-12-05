@@ -1,4 +1,9 @@
 import {draftIdentity} from './server/draft-identity';
+import {randomUUID} from 'node:crypto';
+import {createOperations} from './server/operations';
+import {fileReceiptStorage,receiptDirectory} from './server/operation-storage';
+import {OperationFailure} from './server/operation-errors';
+import {readOperations,cancelOperation,reconcileOperation,reviewOperation,recoverOperation,resumeOperations,type OperationScope} from './shared/operations';
 import {readDraftIdentity} from './shared/comment-drafts';
 import {publicAttachmentSettings} from './server/attachment-settings';
 import {checkMcpConnection} from './server/mcp-connection-check';
@@ -17,13 +22,13 @@ import {twgSettings} from './server/twg-settings';
 import {testConnection} from './shared/connection-check';
 import {checkConnection} from './server/connection-check';
 import {projectStatuses,readMoves,moveIssue} from './shared/moves';
-import {availableMoves,performMove} from './server/moves';
+import {availableMoves,performMove,validateMove} from './server/moves';
 import {browserPreviews} from './server/browser-preview';
 import {prepareBrowserPreview,loadBrowserPreview} from './shared/attachments';
 import {listAttachments,attachmentSettings,readAttachment,beginUpload,uploadChunk,finishUpload,cancelUpload} from './shared/attachments';
 import {attachmentsSession,attachmentList,attachmentBytes,settings as readAttachmentSettings,attachmentUploads} from './server/attachments';
 import {listComments,postComment} from './shared/comments';
-import {commentsSession,readCommentPage,createComment,commentPoster} from './server/comments';
+import {commentsSession,readCommentPage,createComment} from './server/comments';
 import {assertWorkDestination,prepareIssueBranches,boardWorkspaceLinks,validateWork,startIssue,hasExistingWork,savedWorkspaceIssues} from './server/work';
 import {boardColumnOptions,fetchProjectStatuses,issueSession,fetchWorkspaceIssue} from './server/jira';
 import type { PluginServerContext } from '@getpaseo/plugin/server';
@@ -49,12 +54,39 @@ export default function contribute(server:PluginServerContext){
   server.handle(twgPoll,({id})=>twg.poll(id));
   server.handle(twgCancel,({id})=>twg.cancel(id));
   server.handle(testConnection,input=>checkConnection(input));
-  const postOnce=commentPoster();
   const uploads=attachmentUploads();
+  const uploadScopes=new Map<string,{key:string;scope:OperationScope;expires:number}>();
+  const pruneUploads=()=>{for(const [id,upload] of uploadScopes)if(upload.expires<Date.now())uploadScopes.delete(id);};
   const previews=browserPreviews();
   server.registerSettings(dashboardPreferences);
   const settings=server.registerSettings(connection);
   const projectMappings=server.registerSettings(mappings);
+  let operations:ReturnType<typeof createOperations>|undefined;
+  const queue=(paseo:import('@getpaseo/client').PaseoApi)=>operations??=createOperations(fileReceiptStorage(()=>receiptDirectory(paseo)));
+  let identityCache:{revision:string;scope:OperationScope;expires:number}|undefined;
+  async function operationContext(revision?:string,force=false){
+    const current=await settings.read();
+    if(current.status!=='ready'||revision!==undefined&&revision!==current.revision)throw new OperationFailure('connection-changed','Connection settings changed. Refresh before sending this change.');
+    if(force||!identityCache||identityCache.revision!==current.revision||identityCache.expires<Date.now()){
+      const identity=await draftIdentity(current.values,async()=>{const reader=await mcp.ensureConnection({hostId:current.values.mcpHostId,site:parseBoardUrl(current.values.boardUrl).site});return reader.verifiedBinding();});
+      identityCache={revision:current.revision,scope:{...identity,revision:current.revision},expires:Date.now()+15000};
+    }
+    return {config:current.values,scope:identityCache.scope};
+  }
+  async function verifyOperation(scope:OperationScope){const current=await operationContext(scope.revision,true);if(current.scope.site!==scope.site||current.scope.accountId!==scope.accountId)throw new OperationFailure('connection-changed','The Jira account changed. This change was not sent.');return current.config;}
+  server.handle(readOperations,async({revision},{paseo})=>queue(paseo).list((await operationContext(revision)).scope));
+  server.handle(cancelOperation,async({revision,id},{paseo})=>{const receipt=await queue(paseo).cancel((await operationContext(revision,true)).scope,id);if(receipt.kind==='attachment'&&receipt.state==='cancelled'){uploads.cancel(id);uploadScopes.delete(id);}return receipt;});
+  server.handle(reviewOperation,async({revision,id},{paseo})=>queue(paseo).review((await operationContext(revision,true)).scope,id));
+  server.handle(recoverOperation,async({revision,receipt},{paseo})=>queue(paseo).recover((await operationContext(revision,true)).scope,receipt));
+  server.handle(resumeOperations,async({revision},{paseo})=>queue(paseo).resume((await operationContext(revision,true)).scope));
+  server.handle(reconcileOperation,async({revision,id},{paseo})=>{
+    const {scope,config}=await operationContext(revision,true);
+    return queue(paseo).reconcile(scope,id,async key=>{
+      if(config.transport==='mcp'){const value=await readMcpIssue(await mcp.ensureConnection({hostId:config.mcpHostId,site:scope.site}),scope.site,key);if(!value)throw Error('Issue is not visible. Check it in Jira.');return value.issue.statusId;}
+      if(config.transport==='twg'){const value=await twgDashboard.issue(config,key);if(!value)throw Error('Issue is not visible. Check it in Jira.');return value.issue.statusId;}
+      return (await issueSession(config,key)).status();
+    });
+  });
   async function context(key:string,sprintId:number,projectId?:string){
     const current=await settings.read(); const saved=await projectMappings.read();
     if(current.status!=='ready'||saved.status!=='ready')throw new Error('Configure the connection and project mappings first.');
@@ -82,21 +114,25 @@ export default function contribute(server:PluginServerContext){
   server.handle(readMoves,async({key,sprintId},{paseo})=>{
     const current=await settings.read();if(current.status!=='ready')throw new Error('Configure Jira first.');
     const saved=await projectMappings.read();if(saved.status!=='ready')throw new Error('Mappings unavailable.');
-    return (await moves(current.values,key,sprintId,saved.values.items,paseo)).options;
+    const {scope}=await operationContext(current.revision);
+    return queue(paseo).read(scope,async()=>(await moves(current.values,key,sprintId,saved.values.items,paseo)).options);
   });
-  const moving=new Set<string>();
   server.handle(moveIssue,async(input,{paseo})=>{
-    if(moving.has(input.key))throw new Error('A move is already running for this issue.');
-    moving.add(input.key);
-    try{
-      const current=await settings.read();if(current.status!=='ready')throw new Error('Configure Jira first.');
+    const {scope}=await operationContext(input.connectionRevision,true),operations=queue(paseo);
+    const receipt=await operations.enqueue(scope,{id:input.operationId??randomUUID(),issueKey:input.key,kind:'move',sourceStatusId:input.sourceStatusId,targetStatusId:input.statusId},input,async()=>{
+      const config=await verifyOperation(scope);
       const saved=await projectMappings.read();if(saved.status!=='ready')throw new Error('Mappings unavailable.');
-      const available=await moves(current.values,input.key,input.sprintId,saved.values.items,paseo);
+      const available=await moves(config,input.key,input.sprintId,saved.values.items,paseo);
+      if(input.sourceStatusId&&available.issue.statusId!==input.sourceStatusId)throw Error('The issue status changed. Refresh and review the move again.');
+      validateMove(input,available.options);
       const target=available.options.find(o=>o.id===input.transitionId&&o.statusId===input.statusId);
       const mapping=target?.development?(await context(input.key,input.sprintId,input.projectId??(target.destinations?.length===1?target.destinations[0].projectId:undefined))).mapping:undefined;
-      if(mapping)await assertWorkDestination(paseo,current.values,input.key,mapping);
-      return await performMove(input,available.options,available.jira.transition,()=>startIssue(paseo,current.values,{...mapping!,autoUpdateJira:false},input.key,undefined,undefined,available.issue.type));
-    }finally{moving.delete(input.key);}
+      if(mapping)await assertWorkDestination(paseo,config,input.key,mapping);
+      await verifyOperation(scope);
+      return async()=>{const result=await performMove(input,available.options,available.jira.transition,()=>startIssue(paseo,config,{...mapping!,autoUpdateJira:false},input.key,undefined,undefined,available.issue.type));return {resultId:'workspaceId' in result?result.workspaceId:undefined,warning:!!result.warning};};
+    });
+    const operation=await operations.wait(scope,receipt.id);
+    return {operation,errorMessage:operations.failure(scope,operation.id),workspaceId:operation.resultId,...(operation.code==='work-not-started'?{warning:'Jira status changed, but work could not start. Check the workspace before using Start work.'}:{})};
   });
   server.handle(prepareBranches,async({key,sprintId,projectId},{paseo})=>{
     const {config,mapping}=await context(key,sprintId,projectId);
@@ -130,23 +166,47 @@ export default function contribute(server:PluginServerContext){
     const current=await settings.read();if(current.status!=='ready')throw Error('Configure the Jira connection first.');
     return draftIdentity(current.values,async()=>{const reader=await mcp.ensureConnection({hostId:current.values.mcpHostId,site:parseBoardUrl(current.values.boardUrl).site});return reader.verifiedBinding();});
   });
+  async function commentPage(config:import('./shared/contracts').Connection,key:string,startAt:number){
+    if(config.transport==='mcp'){const site=parseBoardUrl(config.boardUrl).site;return mcpFiles.comments(await mcp.ensureConnection({hostId:config.mcpHostId,site}),site,key,startAt);}
+    if(config.transport==='twg')return content.comments(config,key,startAt);
+    const {site,request}=await commentsSession(config);return readCommentPage(request,site,key,startAt);
+  }
   server.handle(listComments,async({key,startAt})=>{
     const current=await settings.read();if(current.status!=='ready')throw new Error('Configure the Jira connection first.');
-    if(current.values.transport==='mcp'){const site=parseBoardUrl(current.values.boardUrl).site;return mcpFiles.comments(await mcp.ensureConnection({hostId:current.values.mcpHostId,site}),site,key,startAt);}
-    if(current.values.transport==='twg')return content.comments(current.values,key,startAt);
-    const {site,request}=await commentsSession(current.values);return readCommentPage(request,site,key,startAt);
+    return commentPage(current.values,key,startAt);
   });
-  server.handle(postComment,async({key,markdown,requestId,parentId})=>{
-    const current=await settings.read();if(current.status!=='ready')throw new Error('Configure the Jira connection first.');
-    if(current.values.transport==='mcp'){const config=current.values;assertMcpWrites(config);const site=parseBoardUrl(config.boardUrl).site;const writer=mcpWrites(await mcp.ensureConnection({hostId:config.mcpHostId,site}),site);return postOnce(writer.identity,requestId,JSON.stringify({key,markdown,parentId}),()=>writer.post(key,markdown,parentId));}
-    if(current.values.transport==='twg'){assertTwgWrites(current.values);return postOnce(JSON.stringify([current.values.boardUrl,current.values.twgExecutable,current.values.twgProfile,key]),requestId,JSON.stringify({markdown,parentId}),()=>writes.post(current.values,key,markdown,parentId));}
-    const {site,request}=await commentsSession(current.values);
-    return postOnce(`${site}/${key}`,requestId,JSON.stringify({markdown,parentId}),()=>createComment(request,site,key,markdown,parentId));
+  server.handle(postComment,async({key,markdown,requestId,parentId,connectionRevision},{paseo})=>{
+    const {scope}=await operationContext(connectionRevision,true),operations=queue(paseo);let result:import('./shared/comments').JiraComment|undefined;
+    await operations.enqueue(scope,{id:requestId,issueKey:key,kind:'comment'},{key,markdown,parentId},async()=>{
+      const config=await verifyOperation(scope);let post:()=>Promise<import('./shared/comments').JiraComment>;
+      if(config.transport==='mcp'){assertMcpWrites(config);const writer=mcpWrites(await mcp.ensureConnection({hostId:config.mcpHostId,site:scope.site}),scope.site);post=()=>writer.post(key,markdown,parentId);}
+      else if(config.transport==='twg'){assertTwgWrites(config);post=()=>writes.post(config,key,markdown,parentId);}
+      else{const session=await commentsSession(config);post=()=>createComment(session.request,session.site,key,markdown,parentId);}
+      return async()=>{result=await post();return {resultId:result.id};};
+    });
+    const receipt=await operations.wait(scope,requestId);
+    if(receipt.state!=='confirmed')throw Error(receipt.state==='unknown'?'Comment delivery could not be confirmed. Review it in Jira operations before another attempt.':'Comment was not sent or Jira rejected it. Check Jira operations.');
+    if(result)return result;
+    const config=await verifyOperation(scope),page=await commentPage(config,key,0),confirmed=page.comments.find(c=>c.id===receipt.resultId);
+    if(!confirmed)throw Error('This comment was already confirmed. Refresh comments; it will not be sent again.');
+    return confirmed;
   });
   server.handle(readBoard,async({sprintId},{paseo})=>{
     const current=await settings.read();
     if(current.status!=='ready')throw new Error('Connection settings are unavailable. Open Jira Sprint Workspace settings.');
     const board=await (current.values.transport==='mcp'?mcpBoard(current.values,sprintId):current.values.transport==='twg'?twgDashboard.fetchBoard(current.values,sprintId):fetchBoard(current.values,sprintId));
+    if(operations){
+      try{
+        const {scope}=await operationContext(current.revision);
+        const receipts=await operations.observeBoard(scope,board.issues);
+        board.issues=board.issues.map(issue=>{
+          const r=receipts.filter(r=>r.kind==='move'&&r.issueKey===issue.key&&r.state!=='failed'&&r.state!=='cancelled').sort((a,b)=>b.createdAt-a.createdAt)[0];
+          const apply=r&&(r.state==='queued'||r.state==='submitted'||r.state==='unknown'&&!r.reviewedAt||r.state==='confirmed'&&!r.boardObservedAt&&r.sourceStatusId===issue.statusId);
+          const statusId=apply?(r.state==='unknown'?r.observation?.statusId??r.targetStatusId:r.targetStatusId):undefined;
+          return statusId?{...issue,statusId,status:board.columns.find(c=>c.statusIds.includes(statusId))?.name??issue.status}:issue;
+        });
+      }catch{/* Receipt storage failure must not block read-only board navigation. */}
+    }
     const workspaceLinks=await boardWorkspaceLinks(paseo,current.values,board.issues.map(issue=>issue.key));
     return {...board,...(workspaceLinks.workspaceWarning?{workspaceWarning:workspaceLinks.workspaceWarning}:{}),issues:board.issues.map(issue=>({...issue,linkedWorkspace:workspaceLinks.links[issue.key]}))};
   });
@@ -171,11 +231,19 @@ export default function contribute(server:PluginServerContext){
   server.handle(listAttachments,async({key})=>attachmentList(await attachmentContext(key),key));
   server.handle(attachmentSettings,async()=>readAttachmentSettings(await attachmentContext()));
   server.handle(readAttachment,async({key,id,offset})=>attachmentBytes(await attachmentContext(key),key,id,offset));
-  server.handle(beginUpload,async input=>uploads.begin(await attachmentContext(),input));
-  server.handle(uploadChunk,async({uploadId,offset,base64})=>uploads.chunk(uploadId,offset,base64));
-  server.handle(finishUpload,async({uploadId})=>uploads.finish(await attachmentContext(),uploadId));
-  server.handle(cancelUpload,async({uploadId})=>uploads.cancel(uploadId));
+  server.handle(beginUpload,async input=>{const {scope}=await operationContext(input.connectionRevision,true);const result=await uploads.begin(await attachmentContext(),input);pruneUploads();uploadScopes.set(result.uploadId,{key:input.key,scope,expires:Date.now()+15*60000});return result;});
+  server.handle(uploadChunk,async({uploadId,offset,base64})=>{const result=uploads.chunk(uploadId,offset,base64);const upload=uploadScopes.get(uploadId);if(upload)upload.expires=Date.now()+15*60000;return result;});
+  server.handle(finishUpload,async({uploadId},{paseo})=>{
+    const upload=uploadScopes.get(uploadId);if(!upload)throw Error('Upload expired. Check Jira operations before selecting the file again.');
+    await verifyOperation(upload.scope);const operations=queue(paseo);let result:Awaited<ReturnType<typeof uploads.finish>>|undefined;
+    await operations.enqueue(upload.scope,{id:uploadId,issueKey:upload.key,kind:'attachment'},{uploadId},async()=>{await verifyOperation(upload.scope);const session=await attachmentContext();return async()=>{result=await uploads.finish(session,uploadId);return {resultId:result.map(file=>file.id).join(',')};};});
+    const receipt=await operations.wait(upload.scope,uploadId);
+    if(receipt.state!=='confirmed')throw Error(receipt.state==='unknown'?'Upload delivery could not be confirmed. Review it in Jira operations before another attempt.':'Upload was not sent or Jira rejected it. Check Jira operations.');
+    if(result)return result;
+    const ids=receipt.resultId?.split(',')??[];return (await attachmentList(await attachmentContext(upload.key),upload.key)).files.filter(file=>ids.includes(file.id));
+  });
+  server.handle(cancelUpload,async({uploadId},{paseo})=>{const upload=uploadScopes.get(uploadId);if(upload){const receipt=(await queue(paseo).list(upload.scope)).receipts.find(r=>r.id===uploadId);if(receipt?.state==='submitted')return {cancelled:false};if(receipt?.state==='queued')await queue(paseo).cancel(upload.scope,uploadId);}const result=uploads.cancel(uploadId);if(result.cancelled)uploadScopes.delete(uploadId);return result;});
   server.handle(prepareBrowserPreview,async()=>previews.prepare());
   server.handle(loadBrowserPreview,async({key,id,token})=>previews.load(await attachmentContext(key),key,id,token));
-  return ()=>{mcpFiles.close();mcp.close();writes.close();content.close();twgDashboard.close();twg.close();uploads.close();previews.close();};
+  return async()=>{await operations?.close();mcpFiles.close();mcp.close();writes.close();content.close();twgDashboard.close();twg.close();uploads.close();previews.close();};
 }

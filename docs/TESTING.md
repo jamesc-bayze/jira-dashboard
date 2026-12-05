@@ -1,5 +1,21 @@
 # Testing Jira Sprint Workspace
 
+## DEV-35 shared operation feedback — 2026-12-05
+
+Implemented on `codex/dev-35-operation-feedback`, based on main `1b6aba8`. See [operation behavior and host persistence](DEV-35_OPERATIONS.md) for user recovery, storage bounds and the shared queue contract.
+
+- `npm run check` passed both typechecks, **361 backend/shared tests**, the source secret audit and the **164-file package check**. Synthetic queue/storage tests cover persistence before dispatch, concurrent clients, one mutation/two preflight jobs, accepted-but-timed-out writes, restart without replay, partial outcomes, cancellation, auth/rate-limit pauses, account/revision isolation, retention, corrupt/unwritable storage and stale board reads.
+- The complete Chrome 158 run covered 31 component/gallery specs. All existing cases passed after updating upload revision assertions and the gallery's empty operations feed. Three new comment-navigation cases initially attempted to click behind an open details modal; the tests now close that modal before navigating. The corrected recovery suite passed, then the final affected **78/78** tests passed after adding three nonblocking confirmation cases. That covers **305 unique UI cases** across the full run and final focused reruns, including **21 operation-feedback cases** for REST, MCP and TWG. Validator correction and Start work on move remain covered.
+- The directory-installed plugin was typechecked, reloaded and reported `running` in **Paseo 0.19.1/macOS arm64**. The live board and empty Jira operations popover were inspected read-only. Its anchor was adjusted to open inside the dashboard rather than over the host sidebar, then visually rechecked. Final source was reloaded successfully. Synthetic dark-theme recovery captures at 1440px and 390px were also visually reviewed.
+- No live Jira write, real workspace/agent creation, physical-mobile certification or Windows verification was performed. Version **1.4.5**, supported Paseo range, release state and public screenshot assets are unchanged. Recheck against the eventual reviewed merge of PR #56 before the next minor release.
+
+Focused reproduction:
+
+```sh
+npm run check
+npm run test:ui -- --spec 'cypress/component/operation-feedback.cy.tsx,cypress/component/workflows.cy.tsx,cypress/component/multiple-mappings.cy.tsx'
+```
+
 ## DEV-58 UI consistency — 2026-12-05
 
 The approved [UI audit and design direction](DEV-58_UI_AUDIT.md) is implemented locally on `codex/dev-58-ui-consistency`, based on `8c20d5e`. Shared controls use 32px dense, 36px standard and 44px touch targets, theme colors, 4px corners and regular UI typography. Settings selectors now use the same component in desktop/native-host previews and narrow layouts. Keyboard focus is explicitly theme-colored, including nested modal sections; pointer card selection retains no outline flash or title underline.

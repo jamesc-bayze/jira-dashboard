@@ -16,7 +16,8 @@ describe(`Mocked ${transport} attachment workflows`,()=>{
  it('upload a selected file → send bytes and refresh attachment list',()=>{
   let uploaded=false;
   cy.intercept('POST','/__rpc/attachments.list',req=>req.reply({site,files:uploaded?[file]:[]}));
-  cy.intercept('POST','/__rpc/attachments.begin',req=>{expect(req.body).to.deep.equal({key:'TEST-1',filename:'example.txt',size:5,mimeType:'text/plain'});req.reply({uploadId});}).as('begin');
+  // Updated by Cypress Author, 2026-12-05: bind the upload to the reviewed connection revision.
+  cy.intercept('POST','/__rpc/attachments.begin',req=>{expect(req.body.connectionRevision).to.be.a('string').and.not.be.empty;expect(req.body).to.deep.equal({key:'TEST-1',connectionRevision:req.body.connectionRevision,filename:'example.txt',size:5,mimeType:'text/plain'});req.reply({uploadId});}).as('begin');
   cy.intercept('POST','/__rpc/attachments.chunk',req=>{expect(req.body).to.deep.equal({uploadId,offset:0,base64:'aGVsbG8='});req.reply({received:5});}).as('chunk');
   cy.intercept('POST','/__rpc/attachments.finish',req=>{expect(req.body).to.deep.equal({uploadId});uploaded=true;req.reply([file]);}).as('finish');
   open();select();button('Upload').click();cy.wait(['@begin','@chunk','@finish']);cy.contains('Attachment uploaded.').should('be.visible');cy.contains('example.txt').should('be.visible');button('Download attachment').should('be.visible');button('Upload').should('not.exist');
