@@ -18,7 +18,7 @@ export const radii={
  card,
  control:4,
  small:2,
- cardAction:insetRadius(card,4,2),
+ cardAction:4,
  menuItem:insetRadius(overlay,5,4),
  pill:999,
  circle:999,

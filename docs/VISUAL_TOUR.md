@@ -1,6 +1,6 @@
 # A visual tour
 
-All previews use the current charcoal dark theme with blue accents and fictional issues and accounts. They are captured from the plugin's components in a browser; Paseo's surrounding controls can differ.
+All previews use the current charcoal dark theme with blue accents and fictional issues and accounts. They are captured from the plugin's components in a browser; Paseo's surrounding controls can differ. The December 2026 refresh uses the same compact selectors, aligned fields and regular-weight headings across the board, details and settings.
 
 
 ## Your sprint at a glance

@@ -3,6 +3,7 @@ import {mount} from 'cypress/react';
 import {Harness} from '../support/harness';
 import {registryBoard,registryMappings,registryRpc} from '../support/registry-data';
 const button=(label:string)=>cy.get(`[role="button"][aria-label="${label}"]`);
+// Updated by Cypress Author, 2026-12-05: real pointer input keeps keyboard-focus examples separate from public gallery selection.
 const detail=()=>cy.get('[aria-label^="Open details for DEMO-123:"]');
 describe('Registry previews',()=>{
  beforeEach(()=>registryRpc());
@@ -52,7 +53,7 @@ describe('Registry previews',()=>{
   detail().should('be.visible');button('Start work DEMO-124').should('be.visible');
   cy.get('[data-testid="issue-card-DEMO-131"]').should('be.visible');
   cy.get('[data-cy-root]').screenshot('registry-dashboard');
-  cy.viewport(1440,850);detail().click();cy.contains('What success looks like').should('be.visible');
+  cy.viewport(1440,850);detail().realClick();cy.contains('What success looks like').should('be.visible');
   cy.get('[data-testid="details-panel"]').should('contain.text','DEMO-123');
   cy.get('[data-cy-root]').screenshot('registry-details');
  });
@@ -61,13 +62,15 @@ describe('Registry previews',()=>{
   const destinations=[...registryMappings,{...registryMappings[0],name:'Quality assurance',paseoProjectId:'project-2',provider:'codex',entrySkill:'test-issue'}];
   cy.viewport(1040,820);mount(<Harness preview mappingItems={destinations}/>);
   button('Start work DEMO-124').click();cy.contains('Choose project · DEMO-124').should('be.visible');
-  cy.get('[role="radio"][aria-label="Choose project Quality assurance"]').click();
+  cy.get('[role="radio"][aria-label="Choose project Quality assurance"]').realClick();
   cy.get('[data-cy-root]').screenshot('registry-project-chooser');button('Close').click();
   button('Settings').click();cy.get('[data-testid="jira-project-mapping-group"]').scrollIntoView().should('contain.text','2 destinations').screenshot('registry-mappings');
  });
  it('workspace labeling → expanded mapping shows the enabled toggle',()=>{
   cy.viewport(1100,1800);mount(<Harness preview mappingItems={registryMappings}/>);
   button('Settings').click();button('Expand mapping Product application').click();
+  // Release focus before the element capture so focus scrolling cannot shift its crop.
+  button('Collapse mapping Product application').blur();
   cy.get('[role="switch"][aria-label="Label workspaces by issue type for Product application"]').should('be.checked');
   cy.contains('This column is no longer').should('not.exist');
   cy.get('[data-testid="jira-project-mapping-group"]').scrollIntoView().screenshot('registry-mapping-labels');
@@ -100,7 +103,7 @@ describe('Registry previews',()=>{
   button('Close issue details').should('be.visible');cy.contains('What success looks like').should('be.visible');
   cy.contains('[role="button"]','Attachments (0)').click({scrollBehavior:false});
   cy.contains('The updated flow is ready for review.',{matchCase:false}).should('exist');
-  button('Description').click({scrollBehavior:false});
+  button('Description').realClick({scrollBehavior:false});
   cy.get('[data-cy-root]').screenshot('registry-mobile');
  });
  it('filter and board-management popovers → anchored panels above the board',()=>{

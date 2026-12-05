@@ -1,8 +1,8 @@
+import {IconAction} from './icon-action';
 import {radii} from './radii';
-import {Tooltip} from './tooltip';
 import {SectionHeading} from './section-heading';
 import {useRef,useState} from 'react';
-import {Image,Pressable,Text,View} from 'react-native';
+import {Image,Text,View} from 'react-native';
 import {useRpc} from '@getpaseo/plugin/client';
 import {Icon} from '@getpaseo/plugin/client/ui';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
@@ -39,7 +39,7 @@ function Attachments({issueKey,hostId,theme,readOnly=false,connectionRevision=''
   setNotice('Showing the image here; a local browser preview is unavailable on this connection.');await transfer(item,true);
  }
  const button=(label:string,icon:string,action:()=>void,disabled=false)=><AttachmentAction theme={theme} label={label} icon={icon} onPress={action} disabled={disabled}/>;
- return <View style={{borderTopWidth:1,borderTopColor:c.border,paddingTop:14,gap:10,minWidth:0}}>
+ return <View style={{borderTopWidth:1,borderTopColor:c.border,paddingTop:12,gap:10,minWidth:0}}>
   <View style={{flexDirection:'row',alignItems:'center',gap:8}}><SectionHeading title={`Attachments${query.data?` (${query.data.files.length})`:''}`} icon="Paperclip" theme={theme} expanded={expanded} onPress={()=>setExpanded(!expanded)}/>{button('Refresh attachments','RefreshCw',()=>void query.refetch(),query.isFetching||!!busy)}</View>
   <View onLayout={e=>setRowWidth(e.nativeEvent.layout.width)} style={{display:expanded?'flex':'none',gap:8,minWidth:0}}>
   {query.isPending?<Text style={{color:c.foregroundMuted}}>Loading attachments…</Text>:null}
@@ -61,9 +61,7 @@ function Attachments({issueKey,hostId,theme,readOnly=false,connectionRevision=''
   </View>
  </View>;
 }
-
 function AttachmentAction({theme,label,icon,onPress,disabled}:{theme:Theme;label:string;icon:string;onPress:()=>void;disabled:boolean}){
- const [tip,setTip]=useState(false);const c=theme.colors;
  const tooltip=label==='Open image in browser (in-app fallback)'?'Open in browser':label==='Open containing issue in Jira'?'Open in Jira':label;
- return <View style={{position:'relative',flexShrink:0,zIndex:tip?10:0}}>{tip?<Tooltip theme={theme} text={tooltip} offset={40}/>:null}<Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onHoverIn={()=>setTip(true)} onHoverOut={()=>setTip(false)} onFocus={()=>setTip(true)} onBlur={()=>setTip(false)} onLongPress={()=>setTip(true)} onPress={()=>{setTip(false);onPress();}} style={({pressed})=>({width:40,height:40,alignItems:'center',justifyContent:'center',borderRadius:radii.control,backgroundColor:pressed?c.surface2:'transparent',opacity:disabled?.4:1})}><Icon name={icon} size={16} color={c.foregroundMuted}/></Pressable></View>;
+ return <IconAction theme={theme} tooltip={tooltip} label={label} icon={icon} onPress={onPress} disabled={disabled}/>;
 }

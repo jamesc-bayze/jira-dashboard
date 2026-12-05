@@ -1,5 +1,5 @@
+import {IconAction} from './icon-action';
 import {radii,columnGeometry} from './radii';
-import {Tooltip} from './tooltip';
 import type {TransitionField} from '../shared/transition-fields';
 import {openExternal} from './web';
 import {createContext,useContext,useState,useEffect,useRef,createElement,type ReactNode} from 'react';
@@ -25,7 +25,6 @@ export function BoardMoves({children,sprintId,theme,onChanged,onOptimistic,site,
  const [dragging,setDragging]=useState(false);
  const [key,setKey]=useState(''),[options,setOptions]=useState<Option[]>([]),[targets,setTargets]=useState<string[]>();
  const [busy,setBusy]=useState(false),[message,setMessage]=useState('');
- const [jiraTip,setJiraTip]=useState(false);
  const [panelWidth,setPanelWidth]=useState(0);
  const wide=panelWidth>=900;
  const [projectId,setProjectId]=useState<string>();
@@ -62,13 +61,10 @@ export function BoardMoves({children,sprintId,theme,onChanged,onOptimistic,site,
  const allowed=(_ids:string[])=>!disabled&&!busy&&!!latest.current.key;
  function drop(ids:string[]){setDragging(false);if(!allowed(ids))return;if(ids.includes(sourceStatus.current)){cancel();return;}if(existingWorkspace.current&&ids.length){optimistic.current=true;onOptimistic(latest.current.key,ids[0]);}void resolve(ids);}
  function cancel(){if(busy)return;++generation.current;setSelected(undefined);setKey('');setOptions([]);setMessage('');latest.current={key:'',options:[]};}
- const controls=(  <View style={{flexDirection:'row',alignItems:'center',gap:0}}>
-  <View style={{position:'relative'}}>
-   {jiraTip?<Tooltip theme={theme} text="Open in Jira"/>:null}
-   <Pressable accessibilityRole="link" accessibilityLabel={`Open ${key} in Jira`} onHoverIn={()=>setJiraTip(true)} onHoverOut={()=>setJiraTip(false)} onFocus={()=>setJiraTip(true)} onBlur={()=>setJiraTip(false)} onPress={()=>void openExternal(site+'/browse/'+key)} style={({pressed})=>({width:40,height:40,alignItems:'center',justifyContent:'center',borderRadius:radii.control,backgroundColor:pressed?theme.colors.surface2:'transparent'})}><Icon name="ExternalLink" size={16} color={theme.colors.foregroundMuted}/></Pressable>
-  </View>
-  <Pressable accessibilityRole="button" accessibilityLabel="Dismiss move status" disabled={busy} onPress={cancel} style={({pressed})=>({width:40,height:40,alignItems:'center',justifyContent:'center',borderRadius:radii.control,opacity:busy?.5:1,backgroundColor:pressed?theme.colors.surface2:'transparent'})}><Icon name="X" size={16} color={theme.colors.foregroundMuted}/></Pressable>
-  </View>);
+ const controls=<View style={{flexDirection:'row',alignItems:'center',gap:0}}>
+  <IconAction dense theme={theme} role="link" label={`Open ${key} in Jira`} tooltip="Open in Jira" icon="ExternalLink" onPress={()=>void openExternal(site+'/browse/'+key)}/>
+  <IconAction dense theme={theme} label="Dismiss move status" icon="X" disabled={busy} onPress={cancel}/>
+ </View>;
  const choices=options.length>1;
  return <Context.Provider value={{begin,drop,cancel,allowed,busy:busy||disabled,issueKey:key,dragging,end:()=>setDragging(false)}}>
  {key&&targets?<View testID="move-status-panel" onLayout={event=>setPanelWidth(event.nativeEvent.layout.width)} style={{width:'100%',paddingHorizontal:12,paddingVertical:8,gap:10,borderWidth:1,borderColor:theme.colors.border,borderRadius:radii.surface,backgroundColor:theme.colors.surface1,flexDirection:choices&&wide?'row':'column',alignItems:choices&&wide?'center':undefined}}>

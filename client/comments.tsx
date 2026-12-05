@@ -1,18 +1,17 @@
+import {IconAction} from './icon-action';
 import {radii} from './radii';
 import {createDraftStore,draftStorageKey,readDraftIdentity,type CommentDraft} from '../shared/comment-drafts';
 import {localDraftStorage,requiresDurableDeliveryMarker} from './web';
-import {Tooltip} from './tooltip';
 import {JiraContent} from './jira-content';
 import {SectionHeading} from './section-heading';
 import {useRef,useState} from 'react';
 import {useRpc} from '@getpaseo/plugin/client';
 import {Icon} from '@getpaseo/plugin/client/ui';
 import {useInfiniteQuery,useQuery,useQueryClient} from '@tanstack/react-query';
-import {Pressable,Text,TextInput,View} from 'react-native';
-import {linkedReplyThreads,commentThreads,listComments,postComment,markdownToAdf,richBlocks,safeLink,type JiraComment,type RichBlock} from '../shared/comments';
+import {Text,TextInput,View} from 'react-native';
+import {linkedReplyThreads,commentThreads,listComments,postComment,markdownToAdf,richBlocks,type JiraComment,type RichBlock} from '../shared/comments';
 import {openExternal} from './web';
 import {Action} from './settings-ui';
-
 type Theme=Parameters<typeof Action>[0]['theme'];
 type Draft=CommentDraft;
 const drafts=createDraftStore(localDraftStorage);
@@ -81,7 +80,7 @@ function Comments({issueKey,hostId,theme,readOnly,connectionRevision,draftScope}
   {draft.uncertain?<><Text style={{color:c.foregroundMuted,fontSize:12,lineHeight:18}}>Refresh the comments and compare them with your draft. If you find your comment, discard the draft. If delivery is still unclear, check Jira before trying again.</Text><Action theme={theme} label={query.isFetching?'Refreshing comments…':'Refresh comments'} icon="RefreshCw" disabled={query.isFetching} onPress={()=>void refreshForReview()}/>{refreshFeedback?<Text accessibilityLiveRegion="polite" style={{color:c.foregroundMuted,fontSize:12}}>{refreshFeedback}</Text>:null}<Action theme={theme} label="I checked — enable another attempt" disabled={query.isFetching} icon="RotateCcw" onPress={()=>{update({...draft,uncertain:false,requestId:newId()});setError('');}}/></>:null}
   <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}><Action theme={theme} primary icon="Send" label={busy?'Posting…':draft.parent?'Post linked reply':'Post comment'} onPress={()=>void submit()} disabled={busy||!!draft.uncertain||!draft.text.trim()}/><Action theme={theme} icon="X" label="Discard" onPress={()=>{update(undefined);setError('');}} disabled={busy}/></View>
  </View>:null;
- return <View style={{borderTopWidth:1,borderTopColor:c.border,paddingTop:14,gap:10,minWidth:0}}>
+ return <View style={{borderTopWidth:1,borderTopColor:c.border,paddingTop:12,gap:10,minWidth:0}}>
   <View style={{flexDirection:'row',alignItems:'center',gap:8}}><SectionHeading title={`Comments${query.data?` (${query.data.pages[0]!.total})`:''}`} icon="MessageSquare" theme={theme} expanded={expanded} onPress={()=>setExpanded(!expanded)}/>{iconButton('Refresh comments','RefreshCw',()=>void query.refetch(),query.isFetching)}</View>
   <View style={{display:expanded?'flex':'none',gap:8,minWidth:0}}>
   {notice?<Text accessibilityLiveRegion="polite" style={{color:c.accent,fontSize:13}}>{notice}</Text>:null}
@@ -91,7 +90,7 @@ function Comments({issueKey,hostId,theme,readOnly,connectionRevision,draftScope}
   {query.isPending?<Text style={{color:c.foregroundMuted}}>Loading comments…</Text>:null}
   {query.error?<Text accessibilityRole="alert" style={{color:c.statusDanger,fontSize:13,lineHeight:19}}>{message(query.error)}</Text>:null}
   {rows.map(({comment,depth})=><View key={comment.id} accessibilityLabel={`Comment by ${comment.author}`} style={{gap:8,marginTop:8,paddingTop:8,paddingBottom:8,marginLeft:Math.min(depth,2)*10,paddingLeft:depth?10:0,borderLeftWidth:depth?2:0,borderLeftColor:c.border,minWidth:0}}>
-   <View style={{flexDirection:'row',gap:9,alignItems:'flex-start'}}><View style={{width:30,height:30,borderRadius:radii.circle,backgroundColor:c.surface2,alignItems:'center',justifyContent:'center'}}><Text style={{color:c.accent,fontSize:11,fontWeight:'700'}}>{comment.author.split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase()}</Text></View><View style={{flex:1,minWidth:0,gap:2}}><Text style={{color:c.foreground,fontSize:13,fontWeight:'600'}}>{comment.author}</Text><Text style={{color:c.foregroundMuted,fontSize:11,lineHeight:16}}>Created {new Date(comment.created).toLocaleString()}{comment.restricted?' · Restricted':''}</Text>{comment.updated&&Date.parse(comment.updated)>Date.parse(comment.created)?<Text style={{color:c.foregroundMuted,fontSize:11,lineHeight:16}}>Edited {new Date(comment.updated).toLocaleString()}</Text>:null}</View>{site?iconButton('Open comment in Jira','ExternalLink',()=>void openExternal(`${site}/browse/${issueKey}?focusedCommentId=${comment.id}`)):null}</View>
+   <View style={{flexDirection:'row',gap:9,alignItems:'flex-start'}}><View style={{width:30,height:30,borderRadius:radii.circle,backgroundColor:c.surface2,alignItems:'center',justifyContent:'center'}}><Text style={{color:c.accent,fontSize:11,fontWeight:'400'}}>{comment.author.split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase()}</Text></View><View style={{flex:1,minWidth:0,gap:2}}><Text style={{color:c.foreground,fontSize:13,fontWeight:'400'}}>{comment.author}</Text><Text style={{color:c.foregroundMuted,fontSize:11,lineHeight:16}}>Created {new Date(comment.created).toLocaleString()}{comment.restricted?' · Restricted':''}</Text>{comment.updated&&Date.parse(comment.updated)>Date.parse(comment.created)?<Text style={{color:c.foregroundMuted,fontSize:11,lineHeight:16}}>Edited {new Date(comment.updated).toLocaleString()}</Text>:null}</View>{site?iconButton('Open comment in Jira','ExternalLink',()=>void openExternal(`${site}/browse/${issueKey}?focusedCommentId=${comment.id}`)):null}</View>
    {comment.parentId&&!comments.some(c=>c.id===comment.parentId)?<Text style={{color:c.foregroundMuted,fontSize:11}}>Reply · original comment not loaded or unavailable</Text>:null}
    <CommentContent blocks={comment.blocks} theme={theme} onOpenJira={site?()=>void openExternal(`${site}/browse/${issueKey}?focusedCommentId=${comment.id}`):undefined}/>
    {!readOnly?<View style={{flexDirection:'row',alignItems:'center'}}><Action theme={theme} flushLeft paddingRight={0} icon="Reply" label="Reply" onPress={()=>begin(comment)} disabled={!!draft}/></View>:null}
@@ -102,8 +101,6 @@ function Comments({issueKey,hostId,theme,readOnly,connectionRevision,draftScope}
   </View>
  </View>;
 }
-
 function CommentIcon({theme,label,icon,onPress,disabled=false}:{theme:Theme;label:string;icon:string;onPress:()=>void;disabled?:boolean}){
- const [tip,setTip]=useState(false);const c=theme.colors;
- return <View style={{position:'relative',flexShrink:0,alignSelf:'flex-start',zIndex:tip?10:0}}>{tip?<Tooltip theme={theme} text={label} offset={40}/>:null}<Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onHoverIn={()=>setTip(true)} onHoverOut={()=>setTip(false)} onFocus={()=>setTip(true)} onBlur={()=>setTip(false)} onLongPress={()=>setTip(true)} onPress={()=>{setTip(false);onPress();}} style={({pressed})=>({width:40,height:40,alignItems:'center',justifyContent:'center',borderRadius:radii.control,backgroundColor:pressed?c.surface2:'transparent',opacity:disabled?.4:1})}><Icon name={icon} size={16} color={c.foregroundMuted}/></Pressable></View>;
+ return <IconAction theme={theme} label={label} icon={icon} onPress={onPress} disabled={disabled}/>;
 }

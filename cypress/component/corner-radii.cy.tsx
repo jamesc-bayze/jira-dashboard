@@ -6,7 +6,7 @@ for(const transport of ['rest','twg','mcp'] as const)for(const light of [false,t
  cy.get('[data-testid="column-surface-0"]').should('have.css','border-radius','10px');
  cy.get('[data-testid="issue-card-TEST-1"]').should('have.css','border-radius','4px');
  cy.get('[aria-label="Configure mapping for TEST-1"]').should('have.css','border-radius','4px').children().first().should('have.css','border-radius','4px');
- cy.get('[aria-label="Actions for TEST-1"]').children().first().should('have.css','border-radius','2px');
+ cy.get('[aria-label="Actions for TEST-1"]').children().first().should('have.css','border-radius','4px');
  cy.get('[aria-label="Select sprint"]').should('have.css','border-radius','4px');
  if(transport==='rest')cy.get('[data-cy-root]').screenshot(`corners-board-${light?'light':'dark'}`);
  cy.get('[data-testid="keyboard-issue-title"]').first().click();

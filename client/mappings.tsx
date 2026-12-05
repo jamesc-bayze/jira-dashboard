@@ -1,13 +1,15 @@
+import {ThemedSwitch} from './settings-ui';
+import {fieldStyle,useControlHeight} from './design';
 import {radii} from './radii';
 import {StartStatusSelect} from './status-select';
 import {ResponsiveSelect} from './responsive-select';
-import { Action, SectionTitle } from './settings-ui';
+import { Action, SectionTitle, SettingsRow, Feedback } from './settings-ui';
 import { ProviderFields } from './provider-fields';
 import { usePaseo, useSettings, type PluginSurfaceProps } from '@getpaseo/plugin/client';
-import { Icon, SettingsRow } from '@getpaseo/plugin/client/ui';
+import { Icon } from '@getpaseo/plugin/client/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { mappings, mappingSchema, mappingsSchema, mappingFormSchema, type Mapping } from '../shared/contracts';
 
 // Optional empty selections and absent values represent the same saved choice.
@@ -26,7 +28,7 @@ export function MappingSettings(props: Pick<PluginSurfaceProps, 'theme'|'layout'
 function MappingEditor({theme, layout, initial, baseline, save, saving, error, saved, clearSaved}:Pick<PluginSurfaceProps, 'theme'|'layout'> & {
   initial:Mapping[]; baseline:Mapping[]; save:(items:Mapping[])=>Promise<boolean>; saving:boolean; error?:string; saved:boolean; clearSaved:()=>void;
 }) {
-  const paseo=usePaseo();
+  const height=useControlHeight(false,layout.compact);const paseo=usePaseo();
   const projects=useQuery({queryKey:['mapping-projects'],queryFn:()=>paseo.projects.list()});
   const [items,setItems]=useState(initial); const [message,setMessage]=useState('');
   const [submitted,setSubmitted]=useState(initial.map(()=>false));
@@ -38,13 +40,13 @@ function MappingEditor({theme, layout, initial, baseline, save, saving, error, s
   const fieldMessage=(index:number,field:string)=>{const message=fieldError(index,field);return message?<Text accessibilityRole="alert" style={{color:theme.colors.statusDanger}}>{message}</Text>:null;};
   const fieldBorder=(index:number,field:string)=>({borderColor:fieldError(index,field)?theme.colors.statusDanger:theme.colors.border,borderWidth:fieldError(index,field)?2:1,borderRadius:radii.control});
   const text={color:theme.colors.foreground}; const muted={color:theme.colors.foregroundMuted};
-  const input={...text,padding:12,borderWidth:1,borderColor:theme.colors.border,borderRadius:radii.control,backgroundColor:theme.colors.surface0};
+  const input=fieldStyle(theme,height);
   function update(index:number, patch:Partial<Mapping>){clearSaved();setMessage('');setItems(items.map((item,i)=>i===index?{...item,...patch}:item));}
   function button(label:string, onPress:()=>void, disabled=false){return <Action theme={theme} label={label} icon={label==='Remove'?'Trash2':label==='Add mapping'?'Plus':label==='Refresh projects'?'RefreshCw':'Check'} primary={label==='Save mappings'||label==='Saving…'} danger={label==='Remove'} disabled={disabled} onPress={onPress}/>;}
   const groups: number[][]=[];
   items.forEach((item,index)=>{const group=item.jiraProjectKey?groups.find(indices=>items[indices[0]].jiraProjectKey===item.jiraProjectKey):undefined;if(group)group.push(index);else groups.push([index]);});
   function addDestination(key=''){clearSaved();setMessage('');setExpanded(values=>[...values,true]);setSubmitted(values=>[...values,false]);setItems([...items,{name:'',jiraProjectKey:key,paseoProjectId:'',entrySkill:'',provider:'',model:'',autoUpdateJira:true,labelIssueType:true}]);}
-  return <View style={{padding:layout.compact?16:24,gap:20,maxWidth:960,width:'100%',alignSelf:'center'}}>
+  return <View style={{padding:layout.compact?16:24,gap:16,maxWidth:960,width:'100%',alignSelf:'center'}}>
     <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
       <View style={{flex:1,minWidth:220}}><SectionTitle theme={theme} icon="FolderGit2" title="Project mappings" description="Choose where each Jira project starts work."/></View>
       {button('Refresh projects',()=>void projects.refetch(),projects.isFetching)}
@@ -57,8 +59,8 @@ function MappingEditor({theme, layout, initial, baseline, save, saving, error, s
        <Text style={{...muted,fontSize:12}}>{indices.length>1?`${indices.length} destinations · Choose a project when starting new work.`:'One destination · Work starts here directly.'}</Text>
       </View>
       {indices.map(index=>{const item=items[index];return <View key={index} style={{padding:12,gap:12,borderRadius:radii.control,backgroundColor:theme.colors.surface0,borderWidth:1,borderColor:theme.colors.border}}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${expanded[index]?'Collapse':'Expand'} mapping ${item.name.trim()||index+1}`} accessibilityState={{expanded:!!expanded[index]}} onPress={()=>setExpanded(values=>values.map((value,i)=>i===index?!value:value))} style={{minHeight:48,paddingVertical:12,flexDirection:'row',alignItems:'center',gap:12}}>
-        <Icon name="GitBranch" size={20} color={theme.colors.accent}/><View style={{flex:1,gap:4}}><Text style={{...text,fontWeight:'700'}}>{item.name.trim()||'New mapping'}</Text><Text style={muted}>{[item.jiraProjectKey||'No Jira project',projects.data?.projects.find(p=>p.projectId===item.paseoProjectId)?.projectDisplayName,item.provider].filter(Boolean).join(' · ')}</Text></View>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${expanded[index]?'Collapse':'Expand'} mapping ${item.name.trim()||index+1}`} accessibilityState={{expanded:!!expanded[index]}} onPress={()=>setExpanded(values=>values.map((value,i)=>i===index?!value:value))} style={{minHeight:44,paddingVertical:4,flexDirection:'row',alignItems:'center',gap:12}}>
+        <Icon name="GitBranch" size={20} color={theme.colors.accent}/><View style={{flex:1,gap:4}}><Text style={{...text,fontWeight:'400'}}>{item.name.trim()||'New mapping'}</Text><Text style={muted}>{[item.jiraProjectKey||'No Jira project',projects.data?.projects.find(p=>p.projectId===item.paseoProjectId)?.projectDisplayName,item.provider].filter(Boolean).join(' · ')}</Text></View>
         <Icon name={expanded[index]?'ChevronUp':'ChevronDown'} size={20} color={theme.colors.foregroundMuted}/>
       </Pressable>
       {/* Chat Polish treats the switch's transparent input as a text field and tags
@@ -85,8 +87,8 @@ function MappingEditor({theme, layout, initial, baseline, save, saving, error, s
       {fieldMessage(index,'isolation')}
       <View style={fieldError(index,'isolation')?fieldBorder(index,'isolation'):undefined}>
       <ResponsiveSelect theme={theme} compact={layout.compact} label="Workspace isolation *" value={item.isolation??''} options={[{label:'Choose isolation',value:''},{label:'New Git worktree',value:'worktree'},{label:'Project directory (shared files)',value:'directory'}]} onValueChange={value=>update(index,{isolation:value==='worktree'?'worktree':value==='directory'?'directory':undefined})}/></View>
-      <SettingsRow label="Label workspaces by issue type" hint="Add Story, Bug or Test labels when starting work. Turning this off keeps existing labels.">
-        <Switch accessibilityLabel={`Label workspaces by issue type for ${item.name.trim()||`mapping ${index+1}`}`} value={item.labelIssueType??true} onValueChange={labelIssueType=>update(index,{labelIssueType})}/>
+      <SettingsRow theme={theme} label="Label workspaces by issue type" hint="Add Story, Bug or Test labels when starting work. Turning this off keeps existing labels.">
+        <ThemedSwitch theme={theme} accessibilityLabel={`Label workspaces by issue type for ${item.name.trim()||`mapping ${index+1}`}`} value={item.labelIssueType??true} onValueChange={labelIssueType=>update(index,{labelIssueType})}/>
       </SettingsRow>
       <StartStatusSelect projectKey={item.jiraProjectKey} value={item.startWorkColumn} legacyStatusId={item.startWorkStatusId} onChange={startWorkColumn=>update(index,{startWorkColumn,startWorkStatusId:undefined})} theme={theme} compact={layout.compact}/>
       <View style={{flexDirection:'row',justifyContent:'flex-end'}}>{button('Remove',()=>{clearSaved();setItems(items.filter((_,i)=>i!==index));setExpanded(values=>values.filter((_,i)=>i!==index));setSubmitted(values=>values.filter((_,i)=>i!==index));setMessage('');})}</View>
@@ -99,8 +101,8 @@ function MappingEditor({theme, layout, initial, baseline, save, saving, error, s
     </View>
     <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap',borderTopWidth:1,borderTopColor:theme.colors.border,paddingTop:16}}>
     <View style={{flex:1,minWidth:180}}><Text style={{...muted,fontSize:12}}>Mappings apply to this Paseo host.</Text>
-    {saved?<Text style={text}>Mappings saved.</Text>:null}
-    {error||message?<Text accessibilityRole="alert" style={text}>{error||message}</Text>:null}
+    {saved?<Feedback theme={theme} kind="success">Mappings saved.</Feedback>:null}
+    {error||message?<Feedback theme={theme} kind="error">{error||message}</Feedback>:null}
     </View>
     {button(saving?'Saving…':'Save mappings',()=>{
       clearSaved();setMessage('');

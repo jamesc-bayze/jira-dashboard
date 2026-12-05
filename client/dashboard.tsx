@@ -1,3 +1,5 @@
+import {ThemedSwitch} from './settings-ui';
+import {fieldStyle,useControlHeight} from './design';
 import {DetailsPanel} from './details-panel';
 import {StartWorkProvider} from './start-work-state';
 import {radii,columnGeometry} from './radii';
@@ -24,20 +26,20 @@ import {DashboardPreferences} from './dashboard-preferences';
 import {IssueDetails} from './issue-details';
 import {OverlayMenu} from './overlay-menu';
 import {BoardMoves,DragIssue,DropColumn} from './moves';
-import { Action, SectionTitle } from './settings-ui';
+import { Action, SectionTitle, Feedback } from './settings-ui';
 import { IssueCard } from './issue-card';
 import { MappingSettings } from './mappings';
 import { Icon } from '@getpaseo/plugin/client/ui';
 import { useRpc, useSettings, type PluginScreenProps, type PluginSurfaceProps } from '@getpaseo/plugin/client';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { connection, connectionSchema, dashboardPreferences, mappings, readBoard, type Connection } from '../shared/contracts';
 import { openExternal } from './web';
 
 type Surface=Pick<PluginScreenProps,'theme'|'layout'>;
 function Button({label,onPress,theme,disabled=false}:{label:string;onPress:()=>void;theme:Surface['theme'];disabled?:boolean}){
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} style={{minHeight:44,justifyContent:'center',paddingHorizontal:14,paddingVertical:10,borderRadius:radii.control,backgroundColor:theme.colors.surface2,opacity:disabled?0.5:1}}><Text style={{color:theme.colors.foreground,fontWeight:'600'}}>{label}</Text></Pressable>;
+  return <Action theme={theme} label={label} onPress={onPress} disabled={disabled}/>;
 }
 export function ConnectionSettings(props:PluginSurfaceProps){return <ScrollView style={{flex:1,backgroundColor:props.theme.colors.surface0}}><ConnectionEditor {...props} hostId={props.host.id}/></ScrollView>;}
 function ConnectionEditor({theme,layout,onSaving,hostId}:{hostId:string;theme:Surface['theme'];layout:Surface['layout'];onSaving?:()=>void}){
@@ -48,7 +50,7 @@ function ConnectionEditor({theme,layout,onSaving,hostId}:{hostId:string;theme:Su
   return <Editor hostId={hostId} key={settings.revision} theme={theme} layout={layout} initial={settings.values} saved={saved} setSaved={setSaved} saving={settings.saving} error={settings.saveError?String(settings.saveError):null} onSave={async value=>{onSaving?.();const ok=await settings.save(value,settings.revision);setSaved(ok);return ok;}}/>;
 }
 function Editor({theme,layout,hostId,initial,onSave,saving,error,saved,setSaved}:Surface & {hostId:string;saved:boolean;setSaved:(value:boolean)=>void;initial:Connection;onSave:(v:Connection)=>Promise<boolean>;saving:boolean;error:string|null}){
-  const [draft,setDraft]=useState(initial);
+  const height=useControlHeight(false,layout.compact);const [draft,setDraft]=useState(initial);
   const [interval,setInterval]=useState(String(initial.refreshSeconds));
   const [intervalTouched,setIntervalTouched]=useState(false);
   const [intervalMenu,setIntervalMenu]=useState(false);
@@ -56,16 +58,16 @@ function Editor({theme,layout,hostId,initial,onSave,saving,error,saved,setSaved}
   const nextConnection={...draft,transport:draft.transport??'rest',refreshSeconds:Number(interval),boardUrl:draft.boardUrl.trim(),envPath:draft.envPath.trim()};
   const dirty=!validInterval||JSON.stringify(connectionSchema.parse({...initial,transport:initial.transport??'rest'}))!==JSON.stringify(connectionSchema.parse({...nextConnection,refreshSeconds:validInterval?Number(interval):initial.refreshSeconds}));
   const intervalError=intervalTouched&&!validInterval?'Enter a whole number of at least 30 seconds.':null;
-  const input={color:theme.colors.foreground,backgroundColor:theme.colors.surface1,borderColor:theme.colors.border,borderWidth:1,borderRadius:radii.control,padding:12};
+  const input=fieldStyle(theme,height);
   return <View style={{padding:layout.compact?16:24,gap:16,maxWidth:960,width:'100%',alignSelf:'center'}}>
     <SectionTitle theme={theme} icon="Link" title="Jira connection" description="Choose how this host connects to your Jira board."/>
-    <View style={{padding:layout.compact?16:24,gap:14,borderRadius:radii.surface,backgroundColor:theme.colors.surface1,borderWidth:1,borderColor:theme.colors.border}}>
+    <View style={{padding:16,gap:12,borderRadius:radii.surface,backgroundColor:theme.colors.surface1,borderWidth:1,borderColor:theme.colors.border}}>
     <Text style={{color:theme.colors.foreground}}>Jira board URL</Text>
     <TextInput accessibilityLabel="Jira board URL" autoCapitalize="none" autoCorrect={false} value={draft.boardUrl} onChangeText={boardUrl=>{setSaved(false);setDraft({...draft,boardUrl});}} placeholder="https://your-site.atlassian.net/jira/software/c/projects/KEY/boards/51" placeholderTextColor={theme.colors.foregroundMuted} style={input}/>
     <ResponsiveSelect theme={theme} compact={layout.compact} label="Connection method" value={draft.transport??'rest'} options={[{label:'REST API',value:'rest'},{label:'Teamwork Graph CLI',value:'twg'},{label:'Atlassian MCP',value:'mcp'}]} onValueChange={value=>{setSaved(false);setDraft({...draft,transport:value as Connection['transport']});}}/>
     {draft.transport==='mcp'?<Text style={{color:theme.colors.foregroundMuted,fontSize:12}}>Read your board, issue details, comments and attachments. Start work creates or reuses a Paseo workspace and agent.</Text>:null}
-    {draft.transport==='mcp'?<View style={{flexDirection:'row',alignItems:'center',gap:12}}><View style={{flex:1,gap:4}}><Text style={{color:theme.colors.foreground,fontWeight:'600'}}>Allow Jira changes through MCP</Text><Text style={{color:theme.colors.foregroundMuted,fontSize:12}}>Enable workflow moves, comments and attachment uploads. Play itself does not change Jira.</Text></View><Switch accessibilityLabel="Allow Jira changes through MCP" value={draft.mcpWrites??false} onValueChange={mcpWrites=>{setSaved(false);setDraft({...draft,mcpWrites});}}/></View>:null}
-    {draft.transport==='twg'?<View style={{flexDirection:'row',alignItems:'center',gap:12}}><View style={{flex:1,gap:4}}><Text style={{color:theme.colors.foreground,fontWeight:'600'}}>Allow Jira changes</Text><Text style={{color:theme.colors.foregroundMuted,fontSize:12}}>Enable workflow moves, comments and attachment uploads. Play itself does not change Jira.</Text></View><Switch accessibilityLabel="Allow Jira changes" value={draft.twgWrites} onValueChange={enabled=>{setSaved(false);setDraft({...draft,twgWrites:enabled});}}/></View>:null}
+    {draft.transport==='mcp'?<View style={{flexDirection:'row',alignItems:'center',gap:12}}><View style={{flex:1,gap:4}}><Text style={{color:theme.colors.foreground,fontWeight:'400'}}>Allow Jira changes through MCP</Text><Text style={{color:theme.colors.foregroundMuted,fontSize:12}}>Enable workflow moves, comments and attachment uploads. Play itself does not change Jira.</Text></View><ThemedSwitch theme={theme} accessibilityLabel="Allow Jira changes through MCP" value={draft.mcpWrites??false} onValueChange={mcpWrites=>{setSaved(false);setDraft({...draft,mcpWrites});}}/></View>:null}
+    {draft.transport==='twg'?<View style={{flexDirection:'row',alignItems:'center',gap:12}}><View style={{flex:1,gap:4}}><Text style={{color:theme.colors.foreground,fontWeight:'400'}}>Allow Jira changes</Text><Text style={{color:theme.colors.foregroundMuted,fontSize:12}}>Enable workflow moves, comments and attachment uploads. Play itself does not change Jira.</Text></View><ThemedSwitch theme={theme} accessibilityLabel="Allow Jira changes" value={draft.twgWrites} onValueChange={enabled=>{setSaved(false);setDraft({...draft,twgWrites:enabled});}}/></View>:null}
     {draft.transport!=='twg'&&draft.transport!=='mcp'?<>
     <Text style={{color:theme.colors.foreground}}>Secret file path on this host</Text>
     <TextInput accessibilityLabel="Secret file path" autoCapitalize="none" autoCorrect={false} value={draft.envPath} onChangeText={envPath=>{setSaved(false);setDraft({...draft,envPath});}} placeholder="/absolute/path/to/jira.env" placeholderTextColor={theme.colors.foregroundMuted} style={input}/>
@@ -76,22 +78,22 @@ function Editor({theme,layout,hostId,initial,onSave,saving,error,saved,setSaved}
     {draft.transport==='mcp'?<McpSettings theme={theme} hostId={hostId} boardUrl={draft.boardUrl} writeAccess={draft.mcpWrites}/>:null}
     {draft.transport==='twg'?<TwgSettings theme={theme} boardUrl={draft.boardUrl} executable={draft.twgExecutable??'twg'} profile={draft.twgProfile??'default'} onChange={(executable,profile)=>{setSaved(false);setDraft({...draft,twgExecutable:executable,twgProfile:profile});}}/>:null}
     <View style={{flexDirection:layout.compact?'column':'row',gap:16,alignItems:layout.compact?'stretch':'center',paddingVertical:8}}>
-    <View style={{flex:1,gap:6}}><Text style={{color:theme.colors.foreground,fontWeight:'600'}}>Refresh interval</Text><Text style={{color:theme.colors.foregroundMuted,fontSize:13}}>How often the board checks Jira for updates.</Text></View>
+    <View style={{flex:1,gap:6}}><Text style={{color:theme.colors.foreground,fontWeight:'400'}}>Refresh interval</Text><Text style={{color:theme.colors.foregroundMuted,fontSize:13}}>How often the board checks Jira for updates.</Text></View>
     <View style={{width:layout.compact?'100%':260,gap:8}}>
     <Text style={{color:theme.colors.foregroundMuted}}>Seconds · minimum 30</Text>
     {intervalError?<Text accessibilityRole="alert" style={{color:theme.colors.statusDanger}}>{intervalError}</Text>:null}
     <OverlayMenu open={intervalMenu} onOpenChange={setIntervalMenu} theme={theme} trigger={toggle=>
       <View style={{flexDirection:'row',alignItems:'center',backgroundColor:theme.colors.surface1,borderColor:intervalError?theme.colors.statusDanger:theme.colors.border,borderWidth:intervalError?2:1,borderRadius:radii.control}}>
-        <TextInput accessibilityLabel="Refresh interval in seconds" accessibilityHint="Type a whole number of at least 30 seconds, or use the preset dropdown button" keyboardType="number-pad" value={interval} onBlur={()=>setIntervalTouched(true)} onChangeText={value=>{setSaved(false);setInterval(value);setIntervalTouched(true);setIntervalMenu(false);}} onKeyPress={event=>{if(event.nativeEvent.key==='Escape')setIntervalMenu(false);if(event.nativeEvent.key==='ArrowDown')toggle();}} style={{color:theme.colors.foreground,flex:1,minWidth:0,minHeight:48,padding:12}}/>
-        <Pressable accessibilityRole="button" accessibilityLabel="Refresh interval presets" accessibilityState={{expanded:intervalMenu}} onPress={toggle} style={{minWidth:48,minHeight:48,alignItems:'center',justifyContent:'center',borderLeftWidth:1,borderLeftColor:theme.colors.border}}><Text style={{color:theme.colors.foreground,fontSize:18}}>{intervalMenu?'▴':'▾'}</Text></Pressable>
+        <TextInput accessibilityLabel="Refresh interval in seconds" accessibilityHint="Type a whole number of at least 30 seconds, or use the preset dropdown button" keyboardType="number-pad" value={interval} onBlur={()=>setIntervalTouched(true)} onChangeText={value=>{setSaved(false);setInterval(value);setIntervalTouched(true);setIntervalMenu(false);}} onKeyPress={event=>{if(event.nativeEvent.key==='Escape')setIntervalMenu(false);if(event.nativeEvent.key==='ArrowDown')toggle();}} style={{color:theme.colors.foreground,flex:1,minWidth:0,minHeight:height,padding:12}}/>
+        <Pressable accessibilityRole="button" accessibilityLabel="Refresh interval presets" accessibilityState={{expanded:intervalMenu}} onPress={toggle} style={{minWidth:height,minHeight:height,alignItems:'center',justifyContent:'center',borderLeftWidth:1,borderLeftColor:theme.colors.border}}><Icon name={intervalMenu?'ChevronUp':'ChevronDown'} size={16} color={theme.colors.foregroundMuted}/></Pressable>
       </View>}>
       <ScrollView keyboardShouldPersistTaps="handled" style={{maxHeight:240}}>
-        {[30,60,120,300].map(seconds=><Pressable key={seconds} accessibilityRole="button" accessibilityLabel={`${seconds} seconds`} accessibilityState={{selected:validInterval&&Number(interval)===seconds}} onPress={()=>{setSaved(false);setInterval(String(seconds));setIntervalTouched(true);setIntervalMenu(false);}} style={{minHeight:48,padding:12,justifyContent:'center',backgroundColor:validInterval&&Number(interval)===seconds?theme.colors.surface2:theme.colors.surface1}}><Text style={{color:theme.colors.foreground}}>{seconds} seconds{validInterval&&Number(interval)===seconds?' ✓':''}</Text></Pressable>)}
+        {[30,60,120,300].map(seconds=><Pressable key={seconds} accessibilityRole="button" accessibilityLabel={`${seconds} seconds`} accessibilityState={{selected:validInterval&&Number(interval)===seconds}} onPress={()=>{setSaved(false);setInterval(String(seconds));setIntervalTouched(true);setIntervalMenu(false);}} style={{minHeight:height,padding:8,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,backgroundColor:validInterval&&Number(interval)===seconds?theme.colors.surface2:theme.colors.surface1}}><Text style={{color:theme.colors.foreground}}>{seconds} seconds</Text>{validInterval&&Number(interval)===seconds?<Icon name="Check" size={16} color={theme.colors.foreground}/>:null}</Pressable>)}
       </ScrollView>
     </OverlayMenu>
     </View></View>
-    {error?<Text accessibilityRole="alert" style={{color:theme.colors.foreground}}>{error}</Text>:null}
-    {saved?<Text style={{color:theme.colors.foreground}}>Settings saved. Open Jira Sprint Workspace to test the connection.</Text>:null}
+    {error?<Feedback theme={theme} kind="error">{error}</Feedback>:null}
+    {saved?<Feedback theme={theme} kind="success">Settings saved. Open Jira Sprint Workspace to test the connection.</Feedback>:null}
     <View style={{flexDirection:'row',justifyContent:'flex-end',borderTopWidth:1,borderTopColor:theme.colors.border,paddingTop:12}}><Action theme={theme} icon="Check" primary disabled={saving||!dirty||!draft.boardUrl.trim()||(draft.transport==='twg'? !(draft.twgExecutable??'twg').trim()||!(draft.twgProfile??'default').trim():draft.transport==='mcp'?false:!draft.envPath.trim())} label={saving?'Saving…':'Save connection'} onPress={()=>{setIntervalTouched(true);if(!validInterval)return;void onSave({...nextConnection,...(draft.transport==='mcp'?{mcpHostId:hostId}:{})}).then(ok=>setSaved(ok));}}/></View>
   </View>;
 }
@@ -230,7 +232,7 @@ function DashboardBody({host,theme,layout,navigation}:PluginScreenProps){
     {settings.status==='error'||settings.status==='invalid'?<Text accessibilityRole="alert" style={text}>Connection settings could not be loaded. Open Settings to retry.</Text>:null}
     {filters.activity?.length&&activity.isFetching?<Text style={muted}>Updating activity filters…</Text>:null}
     {filters.activity?.length&&Object.values(activity.data??{}).some(value=>value.state==='unavailable')?<Text style={muted}>Some workspace activity is unavailable. Those issues only match workspace-presence filters.</Text>:null}
-    {board.error?<View style={{padding:14,backgroundColor:theme.colors.surface1,borderRadius:radii.control,gap:8}}><Text accessibilityRole="alert" style={text}>{board.error.message}</Text>{data?<Text style={muted}>Showing the last successful snapshot. It may be out of date.</Text>:null}</View>:null}
+    {board.error?<View style={{padding:12,backgroundColor:theme.colors.surface1,borderRadius:radii.control,gap:8}}><Feedback theme={theme} kind="error">{board.error.message}</Feedback>{data?<Text style={muted}>Showing the last successful snapshot. It may be out of date.</Text>:null}</View>:null}
     {sprintSaveError?<Text accessibilityRole="alert" style={{color:theme.colors.statusDanger}}>{sprintSaveError}</Text>:null}
     {preferences.status==='error'||preferences.status==='invalid'?<Action theme={theme} icon="RefreshCw" label="Retry dashboard preferences" onPress={()=>void preferences.reload()}/>:null}
     {board.error&&sprint!==undefined?<Action theme={theme} icon="CalendarDays" label="Choose another sprint" onPress={()=>void setSprint(undefined)}/>:null}
@@ -240,7 +242,7 @@ function DashboardBody({host,theme,layout,navigation}:PluginScreenProps){
     <View testID="board-content" onLayout={event=>setAvailableWidth(event.nativeEvent.layout.width)} style={{flex:1,minHeight:0,flexDirection:'row',gap:presentation==='panel'&&(selected||showEmptyPanel)?16:0}}>
     <View style={{flex:1,minWidth:0,minHeight:0,gap:16}}>
     {layout.compact&&!initialLoading?<MobileColumns theme={theme} columns={columns.map(column=>({name:column.name,count:filtered.filter(issue=>column.statusIds.includes(issue.statusId)).length}))} selected={selectedColumn} onChange={index=>{updateBoard(sprintKey,{columnKey:columnKeys[index]});boardScroll.current?.scrollTo({y:0,animated:false});}}/>:null}
-    {initialLoading?<BoardLoading theme={theme} compact={layout.compact}/>:<BoardMoves key={moveScope} onOptimistic={updateMove} disabled={twgReadOnly} site={data?.site??''} sprintId={data?.selectedSprintId??0} theme={theme} onChanged={()=>void board.refetch()}>
+    {initialLoading?<BoardLoading theme={theme} compact={layout.compact} columnWidth={display.values.columnWidth}/>:<BoardMoves key={moveScope} onOptimistic={updateMove} disabled={twgReadOnly} site={data?.site??''} sprintId={data?.selectedSprintId??0} theme={theme} onChanged={()=>void board.refetch()}>
     <ScrollView ref={boardScroll} horizontal={!layout.compact} style={{flex:1,minHeight:0}} contentContainerStyle={{gap:16,...(layout.compact?{}:{alignItems:'stretch' as const})}}>
       {columns.map((c,index)=>{
         if(layout.compact&&index!==selectedColumn)return null;

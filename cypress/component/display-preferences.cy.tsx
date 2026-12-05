@@ -37,12 +37,13 @@ for(const width of [320,390,1440])it(`appearance settings at ${width}px → acce
  cy.contains('Issue details').scrollIntoView().should('be.visible');
 });
 
+// Updated by Cypress Author, 2026-12-05: shared dense/standard control sizes; touch targets stay 44px.
 it('compact cards reduce desktop spacing while preserving mobile action targets',()=>{
  cy.viewport(1440,900);stubRpc();mount(<Harness/>);
  const card='[data-testid="issue-card-TEST-1"]';
  cy.get(card).should('have.css','row-gap','3px');
- cy.get(card).find('[aria-label="Actions for TEST-1"]').should('have.css','height','34px');
- cy.get(card).find('[aria-label="Configure mapping for TEST-1"]').should('have.css','height','34px');
+ cy.get(card).find('[aria-label="Actions for TEST-1"]').should('have.css','height','32px');
+ cy.get(card).find('[aria-label="Configure mapping for TEST-1"]').should('have.css','height','32px');
  cy.viewport(390,900);
  cy.get(card).find('[aria-label="Actions for TEST-1"]').should('have.css','height','44px');
  cy.get(card).find('[aria-label="Configure mapping for TEST-1"]').should('have.css','height','44px');
@@ -50,5 +51,5 @@ it('compact cards reduce desktop spacing while preserving mobile action targets'
  cy.get('[aria-label="Settings"]').click();cy.get('[aria-label^="Card spacing:"]').scrollIntoView().click();cy.contains('[role="button"]','Comfortable').click();
  cy.get('[aria-label="Back to board"]').scrollIntoView().click();
  cy.get(card).should('have.css','row-gap','10px');
- cy.get(card).find('[aria-label="Actions for TEST-1"]').should('have.css','height','44px');
+ cy.get(card).find('[aria-label="Actions for TEST-1"]').should('have.css','height','36px');
 });

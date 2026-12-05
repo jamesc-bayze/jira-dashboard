@@ -1,4 +1,4 @@
-import {createElement,useLayoutEffect,useRef} from 'react';
+import {createElement,useLayoutEffect,useRef,type ReactNode} from 'react';
 import {radii} from './radii';
 import type {SettingsTheme} from './settings-ui';
 import { Platform } from "react-native";
@@ -94,4 +94,16 @@ export function WebTooltip({theme,text,align,placement,offset}:{theme:SettingsTh
  },[text,align,placement,offset]);
  return createElement('div',{ref:anchor,style:{position:'absolute',inset:0,pointerEvents:'none'}},
   createElement('div',{ref:bubble,popover:'manual',role:'tooltip',style:{position:'fixed',inset:'auto',margin:0,border:0,width:'max-content',maxWidth:'min(280px, calc(100vw - 16px))',boxSizing:'border-box',padding:'4px 8px',borderRadius:radii.small,background:theme.colors.foreground,color:theme.colors.surface0,fontSize:12,lineHeight:'16px',fontWeight:400,textAlign:'left',overflowWrap:'anywhere',pointerEvents:'none',visibility:'hidden',zIndex:2147483647}},text));
+}
+
+/** Scoped keyboard focus and the existing host-overlay animation boundary. */
+export function WebFocusScope({children,theme}:{children:ReactNode;theme?:SettingsTheme}){
+ if(Platform.OS!=='web')return children;
+ return createElement('div',{'data-jira-dashboard':'true',style:{display:'contents','--jira-focus-color':theme?.colors.foregroundMuted},onKeyDownCapture:(event:any)=>event.currentTarget.setAttribute('data-keyboard-focus','true'),onPointerDownCapture:(event:any)=>event.currentTarget.removeAttribute('data-keyboard-focus'),onFocusCapture:(event:any)=>{if(event.target.matches?.(':focus-visible'))event.currentTarget.setAttribute('data-keyboard-focus','true');}},
+  createElement('style',null,`
+[data-jira-overlay-root="true"] { transition: opacity 1ms linear; opacity: 1 !important; scale: 1 !important; transform: none !important; }
+[data-jira-dashboard] :focus { outline: none !important; }
+[data-jira-dashboard][data-keyboard-focus] :focus:not([data-testid="keyboard-issue-title"]):not([aria-disabled="true"]) { outline: 2px solid var(--jira-focus-color, currentColor) !important; outline-offset: -2px !important; }
+[data-jira-dashboard][data-keyboard-focus] [data-testid^="issue-card-"]:has([data-testid="keyboard-issue-title"]:focus) { outline: 2px solid var(--jira-focus-color, currentColor) !important; outline-offset: -2px !important; }
+`),children);
 }

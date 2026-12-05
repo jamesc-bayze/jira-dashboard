@@ -18,7 +18,7 @@ export function IssueRelationships({value,theme}:{value?:Relationships;theme:Set
    {value?.items.map(item=><View testID="related-issue-card" key={`${item.relationship}/${item.key}`} style={{padding:12,borderRadius:radii.card,backgroundColor:c.surface1,flexDirection:'row',alignItems:'flex-start',gap:8}}>
     <View style={{flex:1,minWidth:0,gap:6}}>
      <View style={{flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:8}}>
-      <Text selectable style={{color:c.accent,fontSize:12,fontWeight:'600'}}>{item.key}</Text>
+      <Text selectable style={{color:c.accent,fontSize:12,fontWeight:'400'}}>{item.key}</Text>
       <Text style={{color:c.foregroundMuted,fontSize:12}}>{item.relationship}</Text>
       <View style={{paddingHorizontal:6,paddingVertical:2,borderRadius:radii.small,backgroundColor:c.surface2,maxWidth:'100%'}}><Text style={{color:c.foregroundMuted,fontSize:11}}>{item.status??'Status unavailable'}</Text></View>
      </View>

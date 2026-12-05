@@ -15,7 +15,7 @@ const sample={key:'DEMO-42',summary:'Make the next sprint easier to navigate',st
 export function DisplayPreferencesControls({hostId,theme}:{hostId:string;theme:SettingsTheme}){
  const compact=useWindowDimensions().width<760;const {values,update,durable}=useDisplayPreferences(hostId);const c=theme.colors;
  return <View style={{gap:10}}>
-   <Text accessibilityRole="header" style={{fontSize:15,fontWeight:'600',color:c.foreground}}>Board and cards</Text>
+   <Text accessibilityRole="header" style={{fontSize:15,fontWeight:'400',color:c.foreground}}>Board and cards</Text>
    <Text style={{fontSize:12,color:c.foregroundMuted}}>{durable?'Saved on this device for this host.':'Kept for this session only; device storage is unavailable.'} Other users are unaffected.</Text>
    <View style={{flexDirection:compact?'column':'row',gap:16,alignItems:'flex-start'}}>
    <View style={{flex:1,minWidth:0,width:'100%',gap:8}}>

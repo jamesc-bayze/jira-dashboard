@@ -15,14 +15,14 @@ export function DashboardPreferences({hostId,theme,layout}:Pick<PluginSurfacePro
   <DisplayPreferencesControls hostId={hostId} theme={theme}/>
   </View>
   <View style={{padding:16,borderRadius:radii.surface,backgroundColor:c.surface1,gap:12}}>
-  <Text accessibilityRole="header" style={{fontSize:15,fontWeight:'600',color:c.foreground}}>Issue details</Text>
-  <Text style={{color:c.foregroundMuted,fontSize:13}}>Choose where ticket details open when you select a card title.</Text>
+  <Text accessibilityRole="header" style={{fontSize:15,fontWeight:'400',color:c.foreground}}>Issue details</Text>
+  <Text style={{color:c.foregroundMuted,fontSize:13}}>Choose where issue details open.</Text>
   {settings.status==='ready'?<>
    <View style={{flexDirection:layout.compact?'column':'row',gap:12}}>
     {([{value:'modal',title:'Modal dialog',description:'A spacious view over the board.',icon:'Maximize2'},{value:'panel',title:'Right side panel',description:'Keep the board visible while browsing issues.',icon:'PanelRight'}] as const).map(option=>{
      const selected=settings.values.detailsView===option.value;
      return <Pressable key={option.value} accessibilityRole="radio" aria-checked={selected} accessibilityState={{checked:selected,disabled:settings.saving}} disabled={settings.saving} onPress={()=>void settings.save({...settings.values,detailsView:option.value},settings.revision)} style={({pressed})=>({flex:layout.compact?undefined:1,flexDirection:'row',alignItems:'center',gap:12,padding:16,borderRadius:radii.card,borderWidth:1,borderColor:selected?c.accent:c.border,backgroundColor:pressed?c.surface2:c.surface1})}>
-      <Icon name={option.icon} size={22} color={selected?c.accent:c.foregroundMuted}/><View style={{flex:1,gap:4}}><Text style={{color:c.foreground,fontWeight:'600',fontSize:14}}>{option.title}</Text><Text style={{color:c.foregroundMuted,fontSize:12,lineHeight:18}}>{option.description}</Text></View>{selected?<Icon name="Check" size={17} color={c.accent}/>:<View style={{width:17}}/>}
+      <Icon name={option.icon} size={22} color={selected?c.accent:c.foregroundMuted}/><View style={{flex:1,gap:4}}><Text style={{color:c.foreground,fontWeight:'400',fontSize:14}}>{option.title}</Text><Text style={{color:c.foregroundMuted,fontSize:12,lineHeight:18}}>{option.description}</Text></View>{selected?<Icon name="Check" size={17} color={c.accent}/>:<View style={{width:17}}/>}
      </Pressable>;
     })}
    </View>

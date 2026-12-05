@@ -1,3 +1,4 @@
+import {fieldStyle,useControlHeight} from './design';
 import {radii} from './radii';
 import {useEffect,useRef,useState} from 'react';
 import {ActivityIndicator,Text,TextInput,View} from 'react-native';
@@ -7,7 +8,7 @@ import {twgStart,twgPoll,twgCancel,twgState,twgTarget} from '../shared/twg';
 import {ConnectionCheckResult} from './connection-check';
 import {Action,SectionTitle,type SettingsTheme} from './settings-ui';
 export function TwgSettings({theme,boardUrl,executable:path,profile,onChange}:{theme:SettingsTheme;boardUrl:string;executable:string;profile:string;onChange:(path:string,profile:string)=>void}) {
- const start=useRpc(twgStart),poll=useRpc(twgPoll),cancel=useRpc(twgCancel);
+ const height=useControlHeight();const start=useRpc(twgStart),poll=useRpc(twgPoll),cancel=useRpc(twgCancel);
  const [job,setJob]=useState<z.infer<typeof twgState>>(),[starting,setStarting]=useState(false),[error,setError]=useState('');
  const mounted=useRef(true);const active=useRef<string|undefined>(undefined);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;if(active.current)void cancel({id:active.current}).catch(()=>{});};},[cancel]);
@@ -31,10 +32,10 @@ export function TwgSettings({theme,boardUrl,executable:path,profile,onChange}:{t
   <SectionTitle theme={theme} icon="Terminal" title="Teamwork Graph CLI" description="Sign in from a terminal on your Paseo host, then check CLI access here."/>
   <Text style={{color:c.foregroundMuted,fontSize:13,lineHeight:19}}>On your desktop, open a terminal on the Paseo host and run twg login. Complete browser consent, then return here to test access. No token needs to be pasted here.</Text>
   <Text style={{color:c.foreground}}>TWG executable on host</Text>
-  <TextInput accessibilityLabel="TWG executable on host" value={path} editable={!busy} autoCapitalize="none" autoCorrect={false} onChangeText={value=>{onChange(value,profile);setJob(undefined);setError('');}} style={{color:c.foreground,borderWidth:1,borderColor:c.border,borderRadius:radii.control,padding:12}}/>
+  <TextInput accessibilityLabel="TWG executable on host" value={path} editable={!busy} autoCapitalize="none" autoCorrect={false} onChangeText={value=>{onChange(value,profile);setJob(undefined);setError('');}} style={fieldStyle(theme,height)}/>
   <Text style={{color:c.foregroundMuted,fontSize:12}}>Save connection stores the executable and profile on this host.</Text>
   <Text style={{color:c.foreground}}>TWG profile</Text>
-  <TextInput accessibilityLabel="TWG profile" value={profile} editable={!busy} autoCapitalize="none" autoCorrect={false} onChangeText={value=>{onChange(path,value);setJob(undefined);setError('');}} style={{color:c.foreground,borderWidth:1,borderColor:c.border,borderRadius:radii.control,padding:12}}/>
+  <TextInput accessibilityLabel="TWG profile" value={profile} editable={!busy} autoCapitalize="none" autoCorrect={false} onChangeText={value=>{onChange(path,value);setJob(undefined);setError('');}} style={fieldStyle(theme,height)}/>
   <Text style={{color:c.foregroundMuted}}>Jira site: {site||'Enter a board URL above'}</Text>
   {!target.success?<Text accessibilityRole="alert" style={{color:c.statusDanger}}>Enter a valid Jira Cloud board URL and TWG profile name.</Text>:null}
   <View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:8}}>

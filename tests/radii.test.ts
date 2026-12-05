@@ -11,7 +11,7 @@ test('nested corners follow the inset until reaching a bounded optical floor',()
  assert.equal(insetRadius(10,-2),10);
  assert.equal(columnGeometry.cardRadius,insetRadius(columnGeometry.radius,columnGeometry.inset,4));
  assert.ok(radii.card<columnGeometry.radius);
- assert.ok(radii.cardAction<radii.card);
+ assert.equal(radii.cardAction,radii.control); // Equivalent card actions share the control radius.
 });
 test('plugin-owned corner values stay centralized',()=>{
  for(const file of readdirSync(new URL('../client/',import.meta.url)).filter(file=>/\.tsx?$/.test(file)&&file!=='radii.ts')){

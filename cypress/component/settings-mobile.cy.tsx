@@ -11,12 +11,14 @@ describe('Dashboard settings',()=>{
   button('Save mappings').click();cy.contains('Enter a mapping name.').should('be.visible');
   cy.get('[aria-label="Mapping name 1"]').should('have.css','border-top-width','2px').type('Example mapping');
   cy.get('[aria-label="Jira project key 1"]').type('test').should('have.value','TEST');
-  cy.get('select[aria-label="Paseo project *"]').select('project-1');
-  cy.get('select[aria-label="Agent provider *"]').select('claude');
-  cy.get('select[aria-label="Model (optional)"]').should('contain.text','claude model').select('claude-model');
-  cy.get('select[aria-label="Agent provider *"]').select('codex');
-  cy.get('select[aria-label="Model (optional)"]').should('have.value','').and('contain.text','codex model').and('not.contain.text','claude model');
-  cy.get('select[aria-label="Workspace isolation *"]').select('directory');
+  // Updated by Cypress Author, 2026-12-05: desktop and mobile share the real selector.
+  cy.get('[role="button"][aria-label^="Paseo project *:"]').click();button('Example project').click();
+  cy.get('[role="button"][aria-label^="Agent provider *:"]').click();button('claude').click();
+  cy.get('[role="button"][aria-label^="Model (optional):"]').should('not.have.attr','aria-disabled','true').click();button('claude model').click();
+  cy.get('[role="button"][aria-label^="Agent provider *:"]').click();button('codex').click();
+  cy.get('[role="button"][aria-label="Model (optional): Use provider default"]').should('not.have.attr','aria-disabled','true').click();
+  button('codex model').should('be.visible');button('claude model').should('not.exist');button('Use provider default').click();
+  cy.get('[role="button"][aria-label^="Workspace isolation *:"]').click();button('Project directory (shared files)').click();
   button('Save mappings').click();cy.contains('Mappings saved.').should('be.visible');
   cy.contains('Example mapping').should('be.visible');
   button('Save mappings').should('have.attr','aria-disabled','true');

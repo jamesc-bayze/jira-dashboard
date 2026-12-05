@@ -18,9 +18,9 @@ export function ConnectionCheck({theme,boardUrl,envPath}:{theme:SettingsTheme;bo
 
 export function ConnectionCheckResult({theme,result}:{theme:SettingsTheme;result:z.infer<typeof connectionCheckResult>}){
  const c=theme.colors;
- return (<View accessibilityLiveRegion="polite" style={{gap:10,padding:14,borderRadius:radii.card,backgroundColor:c.surface2}}>
-   <Text style={{color:result.ok?c.foreground:c.statusDanger,fontWeight:'600'}}>{result.ok?'Read connection verified':'Connection needs attention'}</Text>
-   {result.steps.map(step=><View key={step.label} style={{flexDirection:'row',alignItems:'flex-start',gap:8}}><Icon name={step.state==='passed'?'Check':step.state==='failed'?'CircleAlert':'Minus'} size={16} color={step.state==='failed'?c.statusDanger:c.foregroundMuted}/><View style={{flex:1,gap:2}}><Text style={{color:c.foreground,fontSize:13,fontWeight:'600'}}>{step.label}</Text><Text style={{color:c.foregroundMuted,fontSize:12,lineHeight:18}}>{step.message}</Text></View></View>)}
+ return (<View accessibilityLiveRegion="polite" style={{gap:8,padding:12,borderRadius:radii.card,backgroundColor:c.surface2}}>
+   <Text style={{color:result.ok?c.foreground:c.statusDanger,fontWeight:'400'}}>{result.ok?'Read connection verified':'Connection needs attention'}</Text>
+   {result.steps.map(step=><View key={step.label} style={{flexDirection:'row',alignItems:'flex-start',gap:8}}><Icon name={step.state==='passed'?'Check':step.state==='failed'?'CircleAlert':'Minus'} size={16} color={step.state==='failed'?c.statusDanger:c.foregroundMuted}/><View style={{flex:1,gap:2}}><Text style={{color:c.foreground,fontSize:13,fontWeight:'400'}}>{step.label}</Text><Text style={{color:c.foregroundMuted,fontSize:12,lineHeight:18}}>{step.message}</Text></View></View>)}
    <Text style={{color:c.foregroundMuted,fontSize:12,lineHeight:18}}>Read-only check of the values above. Settings are not saved. Comment, attachment, and transition permissions are not tested.</Text>
   </View>);
 }

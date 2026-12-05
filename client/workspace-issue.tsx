@@ -1,4 +1,6 @@
-import {radii} from './radii';
+import {type} from './design';
+import {IconAction} from './icon-action';
+import {IssueMeta} from './issue-meta';
 import {IssueRelationships} from './issue-relationships';
 import {IssueFields} from './issue-fields';
 import {JiraContent} from './jira-content';
@@ -10,11 +12,10 @@ import {createContext,useEffect} from 'react';
 import {usePaseo,useRpc,useSettings,useWorkspace,type PluginWorkspacePanelProps} from '@getpaseo/plugin/client';
 import {Icon} from '@getpaseo/plugin/client/ui';
 import {useQuery} from '@tanstack/react-query';
-import {Pressable,ScrollView,Text,View} from 'react-native';
+import {ScrollView,Text,View} from 'react-native';
 import {connection,workspaceIssueLink,readWorkspaceIssue} from '../shared/contracts';
 import {detectIssue,issueKeys} from '../shared/issue-detection';
 import {openExternal} from './web';
-
 export const OpenWorkspaceIssue=createContext<(workspaceId:string)=>void>(()=>{});
 export function WorkspaceIssue({workspaceId,theme,host}:PluginWorkspacePanelProps){
  const settings=useSettings(connection);const mcpPreview=settings.status==='ready'&&settings.values.transport==='mcp';const readOnly=mcpPreview&&!settings.values.mcpWrites||settings.status==='ready'&&settings.values.transport==='twg'&&!settings.values.twgWrites;
@@ -50,16 +51,16 @@ export function WorkspaceIssue({workspaceId,theme,host}:PluginWorkspacePanelProp
  const loading=!workspace||agents.isPending||saved.isPending||(!!key&&issue.isPending);
  const data=issue.data;
  const refresh=()=>{void agents.refetch();void saved.refetch();if(key)void issue.refetch();};
- const button=(label:string,icon:'RefreshCw'|'ExternalLink',onPress:()=>void)=><Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({pressed})=>({width:34,height:44,alignItems:'center',justifyContent:'center',borderRadius:radii.control,backgroundColor:pressed?c.surface2:'transparent',transform:[{scale:pressed?.96:1}]})}><Icon name={icon} size={17} color={c.foregroundMuted}/></Pressable>;
+ const button=(label:string,icon:'RefreshCw'|'ExternalLink',onPress:()=>void)=><IconAction dense theme={theme} label={label} icon={icon} onPress={onPress}/>;
  return <View style={{flex:1,minWidth:0,backgroundColor:c.surface0}}>
-  <View style={{flexDirection:'row',alignItems:'center',paddingLeft:16,paddingRight:4,borderBottomWidth:1,borderBottomColor:c.border,gap:8}}><Icon name="FileText" size={16} color={c.accent}/><Text style={{flex:1,color:c.foreground,fontSize:13,fontWeight:'600'}}>{data&&!error&&!loading?data.issue.key:'Jira issue'}</Text><View style={{flexDirection:'row',alignItems:'center',gap:0}}>{data&&!error&&!loading?button('Open in Jira','ExternalLink',()=>void openExternal(`${data.site}/browse/${data.issue.key}`)):null}{button('Refresh Jira issue','RefreshCw',refresh)}</View></View>
-  <ScrollView key={key??workspaceId} style={{flex:1}} contentContainerStyle={{padding:16,gap:18,alignItems:'stretch'}}>
+  <View style={{flexDirection:'row',alignItems:'center',paddingLeft:16,paddingRight:4,borderBottomWidth:1,borderBottomColor:c.border,gap:8}}><Icon name="FileText" size={16} color={c.accent}/><Text style={{flex:1,color:c.foreground,fontSize:13,fontWeight:'400'}}>{data&&!error&&!loading?data.issue.key:'Jira issue'}</Text><View style={{flexDirection:'row',alignItems:'center',gap:0}}>{data&&!error&&!loading?button('Open in Jira','ExternalLink',()=>void openExternal(`${data.site}/browse/${data.issue.key}`)):null}{button('Refresh Jira issue','RefreshCw',refresh)}</View></View>
+  <ScrollView key={key??workspaceId} style={{flex:1}} contentContainerStyle={{padding:16,gap:16,alignItems:'stretch'}}>
    {error?<Text accessibilityRole="alert" style={{color:c.statusDanger,fontSize:13,lineHeight:20}}>{error.message.replace(/^Request failed: /,'').replace(/\s+requestType=.*$/,'')}</Text>:loading?<Text style={{color:c.foregroundMuted}}>Loading Jira issue…</Text>:detected.status==='ambiguous'?<Text style={{color:c.foregroundMuted,lineHeight:20}}>Multiple Jira issue keys found. This workspace’s issue is ambiguous.</Text>:!data?<Text style={{color:c.foregroundMuted}}>No Jira issue found.</Text>:<>
-    <Text selectable style={{color:c.foreground,fontSize:18,lineHeight:25,fontWeight:'600'}}>{data.issue.summary}</Text>
-    <View style={{gap:8}}><Text style={{color:c.accent,fontSize:12,fontWeight:'600'}}>{data.issue.status}</Text><Text style={{color:c.foregroundMuted,fontSize:12}}>{data.issue.type} · {data.issue.priority??'No priority'}</Text></View>
+    <Text selectable style={{color:c.foreground,...type.title}}>{data.issue.summary}</Text>
+    <IssueMeta issue={data.issue} theme={theme}/>
     <View style={{gap:10}}><View style={{flexDirection:'row'}}><SectionHeading title="Description" icon="FileText" theme={theme} expanded={descriptionExpanded} onPress={()=>setDescriptionExpanded(!descriptionExpanded)}/></View><View style={{display:descriptionExpanded?'flex':'none',gap:10}}><JiraContent onOpenJira={()=>void openExternal(`${data.site}/browse/${encodeURIComponent(data.issue.key)}`)} blocks={data.details.richDescription??[]} theme={theme}/></View></View>
     <IssueRelationships value={data.details.relationships} theme={theme}/>
-    <View style={{borderTopWidth:1,borderTopColor:c.border,paddingTop:16,gap:16}}><Text style={{color:c.foreground,fontWeight:'600',fontSize:14}}>Jira fields</Text><IssueFields issue={data.issue} details={data.details} theme={theme}/></View>
+    <View style={{borderTopWidth:1,borderTopColor:c.border,paddingTop:16,gap:16}}><Text style={{color:c.foreground,fontWeight:'400',fontSize:14}}>Jira fields</Text><IssueFields issue={data.issue} details={data.details} theme={theme}/></View>
     {<><IssueAttachments readOnly={readOnly} connectionRevision={revision} issueKey={data.issue.key} hostId={host.id} theme={theme}/><IssueComments readOnly={readOnly} connectionRevision={revision} issueKey={data.issue.key} hostId={host.id} theme={theme}/></>}
    </>}
   </ScrollView>
