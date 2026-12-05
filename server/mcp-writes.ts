@@ -24,7 +24,8 @@ export function mcpWrites(reader:McpWriter,site:string,fetcher:typeof fetch=fetc
  async function write(name:McpWriteTool,input:Record<string,unknown>){check();const result=unwrap(await reader.writeJiraTool(name,input));check();if(result&&typeof result==='object'&&(('success' in result&&result.success===false)||('error' in result&&result.error)))throw Error('Jira rejected the change.');return result;}
  async function uncertain<T>(label:string,run:()=>Promise<T>){try{return await run();}catch{throw Error(`${label} delivery could not be confirmed. Refresh the issue and check Jira before retrying.`);}}
  async function issue(key:string,fields:string[]){return z.object({key:z.literal(key),fields:z.record(z.string(),z.unknown())}).parse(await read('getJiraIssue',{issueIdOrKey:key,fields,view:'full'}));}
- async function files(key:string){return z.array(attachment).parse((await issue(key,['attachment'])).fields.attachment);}
+ // Jira omits the attachment field when an issue has none.
+ async function files(key:string){return z.array(attachment).parse((await issue(key,['attachment'])).fields.attachment??[]);}
  async function transitions(key:string){
   const response=await read('listJiraIssueTransitions',{issueIdOrKey:key,expand:'transitions.fields'});
   const parsed=z.object({transitions:z.array(transition)}).safeParse(response);

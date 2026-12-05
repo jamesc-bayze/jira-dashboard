@@ -15,7 +15,8 @@ export function mcpContent(fetcher:typeof fetch=fetch){
   const after=reader.verifiedBinding();if(after.accountId!==before.accountId||after.cloudId!==before.cloudId||after.siteUrl!==site)throw Error('MCP account or site changed.');return data;
  }
  async function files(reader:McpContentReader,site:string,key:string){
-  const result=z.object({key:z.literal(key),fields:z.object({attachment:z.array(z.object({id:z.string().regex(/^\d+$/),filename:z.string(),size:z.number().int().nonnegative(),mimeType:z.string().optional(),created:z.string(),author:z.object({displayName:z.string()}).optional()}))})}).parse(await call(reader,site,'getJiraIssue',{issueIdOrKey:key,fields:['attachment'],view:'full'}));
+  // Jira omits the attachment field (and may send empty fields) when an issue has none.
+  const result=z.object({key:z.literal(key),fields:z.object({attachment:z.array(z.object({id:z.string().regex(/^\d+$/),filename:z.string(),size:z.number().int().nonnegative(),mimeType:z.string().optional(),created:z.string(),author:z.object({displayName:z.string()}).optional()})).default([])}).default({attachment:[]})}).parse(await call(reader,site,'getJiraIssue',{issueIdOrKey:key,fields:['attachment'],view:'full'}));
   return result.fields.attachment;
  }
  async function bytes(reader:McpContentReader,site:string,key:string,id:string){
