@@ -1,3 +1,4 @@
+import {FieldEditor} from './field-editor';
 import {type} from './design';
 import {OperationsProvider,OperationFeedback} from './operations';
 import {IconAction} from './icon-action';
@@ -63,7 +64,7 @@ function WorkspaceIssueBody({workspaceId,theme,host}:PluginWorkspacePanelProps){
     <OperationFeedback issueKey={data.issue.key} theme={theme}/>
     <View style={{gap:10}}><View style={{flexDirection:'row'}}><SectionHeading title="Description" icon="FileText" theme={theme} expanded={descriptionExpanded} onPress={()=>setDescriptionExpanded(!descriptionExpanded)}/></View><View style={{display:descriptionExpanded?'flex':'none',gap:10}}><JiraContent onOpenJira={()=>void openExternal(`${data.site}/browse/${encodeURIComponent(data.issue.key)}`)} blocks={data.details.richDescription??[]} theme={theme}/></View></View>
     <IssueRelationships value={data.details.relationships} theme={theme}/>
-    <View style={{borderTopWidth:1,borderTopColor:c.border,paddingTop:16,gap:16}}><Text style={{color:c.foreground,fontWeight:'400',fontSize:14}}>Jira fields</Text><IssueFields issue={data.issue} details={data.details} theme={theme}/></View>
+    <View style={{borderTopWidth:1,borderTopColor:c.border,paddingTop:16,gap:16}}>{readOnly?<><Text style={{color:c.foreground,fontWeight:'400',fontSize:14}}>Jira fields</Text><IssueFields issue={data.issue} details={data.details} theme={theme}/></>:<FieldEditor key={JSON.stringify([host.id,revision,data.issue.key])} issueKey={data.issue.key} hostId={host.id} revision={revision} theme={theme}><IssueFields issue={data.issue} details={data.details} theme={theme}/></FieldEditor>}</View>
     {<><IssueAttachments readOnly={readOnly} connectionRevision={revision} issueKey={data.issue.key} hostId={host.id} theme={theme}/><IssueComments readOnly={readOnly} connectionRevision={revision} issueKey={data.issue.key} hostId={host.id} theme={theme}/></>}
    </>}
   </ScrollView>

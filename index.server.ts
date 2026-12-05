@@ -1,3 +1,6 @@
+import {readEditFields,findAssignees,saveEditFields} from './shared/field-edits';
+import {inspectFields,prepareFieldEdit} from './server/field-edits';
+import {restFieldEditor} from './server/rest-field-edits';
 import {draftIdentity} from './server/draft-identity';
 import {randomUUID} from 'node:crypto';
 import {createOperations} from './server/operations';
@@ -75,6 +78,37 @@ export default function contribute(server:PluginServerContext){
     return {config:current.values,scope:identityCache.scope};
   }
   async function verifyOperation(scope:OperationScope){const current=await operationContext(scope.revision,true);if(current.scope.site!==scope.site||current.scope.accountId!==scope.accountId)throw new OperationFailure('connection-changed','The Jira account changed. This change was not sent.');return current.config;}
+  async function editor(config:import('./shared/contracts').Connection,key:string){
+    if(config.transport==='mcp'){
+      assertMcpWrites(config);
+      const site=parseBoardUrl(config.boardUrl).site;
+      return mcpWrites(await mcp.ensureConnection({hostId:config.mcpHostId,site}),site).editor(key);
+    }
+    if(config.transport==='twg'){assertTwgWrites(config);return writes.editor(config,key);}
+    return restFieldEditor(config,key);
+  }
+  server.handle(readEditFields,async({key,revision},{paseo})=>{
+    const {scope,config}=await operationContext(revision,true);
+    return queue(paseo).read(scope,async()=>inspectFields(await editor(config,key),scope,key));
+  });
+  server.handle(findAssignees,async({key,revision,query},{paseo})=>{
+    const {scope,config}=await operationContext(revision,true);
+    return queue(paseo).read(scope,async()=>{
+      const adapter=await editor(config,key);
+      return adapter.users?adapter.users(query):[];
+    });
+  });
+  server.handle(saveEditFields,async(input,{paseo})=>{
+    const {scope}=await operationContext(input.revision,true),ops=queue(paseo);
+    const receipt=await ops.enqueue(scope,{id:input.operationId,kind:'fields',issueKey:input.key},input,async()=>{
+      const adapter=await editor(await verifyOperation(scope),input.key);
+      const submit=await prepareFieldEdit(adapter,scope,input.key,input.changes);
+      await verifyOperation(scope);
+      return async()=>{await submit();return {};};
+    });
+    const operation=await ops.wait(scope,receipt.id);
+    return {operation,errorMessage:ops.failure(scope,operation.id)};
+  });
   server.handle(readOperations,async({revision},{paseo})=>queue(paseo).list((await operationContext(revision)).scope));
   server.handle(cancelOperation,async({revision,id},{paseo})=>{const receipt=await queue(paseo).cancel((await operationContext(revision,true)).scope,id);if(receipt.kind==='attachment'&&receipt.state==='cancelled'){uploads.cancel(id);uploadScopes.delete(id);}return receipt;});
   server.handle(reviewOperation,async({revision,id},{paseo})=>queue(paseo).review((await operationContext(revision,true)).scope,id));

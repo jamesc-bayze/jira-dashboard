@@ -1,7 +1,7 @@
 import {AjvJsonSchemaValidator} from '@modelcontextprotocol/sdk/validation/ajv';
 import type {Tool} from '@modelcontextprotocol/sdk/types.js';
 export const MCP_BOARD_TOOLS=['getJiraBoardConfig','listJiraBoardSprints','getJiraBoardIssueData'] as const;
-export const MCP_CONTENT_TOOLS=['getJiraIssue','listJiraIssueComments','downloadJiraIssueAttachment','listJiraIssueTransitions','listJiraStatuses'] as const;
+export const MCP_CONTENT_TOOLS=['getJiraIssue','listJiraIssueComments','downloadJiraIssueAttachment','listJiraIssueTransitions','listJiraStatuses','listJiraIssueAssignableUsers'] as const;
 export type McpContentTool=typeof MCP_CONTENT_TOOLS[number];
 export type McpBoardTool=typeof MCP_BOARD_TOOLS[number];
 export function boardTool(tools:Tool[],name:McpBoardTool|McpContentTool|'searchJiraIssuesUsingJql',args:Record<string,unknown>){
@@ -16,9 +16,9 @@ export function boardTool(tools:Tool[],name:McpBoardTool|McpContentTool|'searchJ
  return tool;
 }
 
-export const MCP_WRITE_TOOLS=['transitionJiraIssue','addOrEditJiraIssueComment','uploadAttachmentToJiraIssue'] as const;
+export const MCP_WRITE_TOOLS=['transitionJiraIssue','addOrEditJiraIssueComment','uploadAttachmentToJiraIssue','editJiraIssue'] as const;
 export type McpWriteTool=typeof MCP_WRITE_TOOLS[number];
-/** Only the three explicitly supported mutations, validated against the current catalogue. */
+/** Only explicitly supported mutations, validated against the current catalogue. */
 export function writeTool(tools:Tool[],name:McpWriteTool,args:Record<string,unknown>){
  if(!MCP_WRITE_TOOLS.includes(name))throw new Error('This MCP write operation is not allowed.');
  const matches=tools.filter(t=>t.name===name);

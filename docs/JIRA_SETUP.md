@@ -101,6 +101,14 @@ write:issue.property:jira
 
 The extra read scopes cover the existing issue-status lookup and available transitions. The two write scopes cover the transition endpoint. Moving a card to a different column requests a Jira transition. The mapping's **Start work on move to column** option controls whether a successful move also starts work in Paseo; Play itself never changes Jira. No delete scope is needed. Jira account permissions and workflow rules still apply.
 
+### Editing issue fields
+
+Open **Jira fields → Edit fields** in dashboard details or the workspace Jira tab. The editor loads the current values and editable fields for that issue. Save sends the fields you changed. If someone edited one of those fields in the meantime, **Reload fields** loads their version for review. A confirmed reassignment can remove the issue from your assigned-sprint board.
+
+The REST token needs access to issue edit metadata (`read:issue-meta:jira` and `read:field-configuration:jira`), issue updates and assignable-user search. The account also needs the relevant project permissions. [Jira issue endpoints](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/) · [Assignable-user search](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-user-search/)
+
+Atlassian MCP uses the connected site's editable-field metadata and assignable-user search. TWG offers assignee selection when its issue metadata supplies eligible accounts. When it cannot list them, the editor directs you to Jira for reassignment.
+
 ### Comments and attachments (7 additional scopes)
 
 Add these seven to the twenty current-feature scopes above:

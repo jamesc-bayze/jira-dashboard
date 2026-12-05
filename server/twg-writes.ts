@@ -1,3 +1,5 @@
+import type {EditAdapter} from './field-edits';
+import {verifySavedFields} from './field-edits';
 import {mkdtemp,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -33,6 +35,29 @@ export function twgWrites(make=(path:string)=>new TwgConnection(path)){
    if(e instanceof TwgFailure&&['auth','forbidden','not-found','rate-limit','missing-cli'].includes(e.kind))throw new OperationFailure(e.kind==='auth'||e.kind==='forbidden'?'auth':e.kind==='rate-limit'?'rate-limit':'rejected',e.message);
    throw new Error(`${label} delivery could not be confirmed. Refresh the issue and check Jira before retrying.`);
   }
+ }
+ function editor(config:Connection,key:string):EditAdapter{
+  const values=()=>run(config,async(cli,target)=>{
+   const response=data(await cli.editValues(target,key),'jira.workitem.bulk-get');
+   const {items}=z.object({items:z.array(z.object({ok:z.literal(true),data:z.object({key:z.literal(key)}).passthrough()})).length(1)}).parse(response);
+   return items[0].data;
+  });
+  return {
+   async read(){
+    const metadata=run(config,async(cli,target)=>{
+     const response=data(await cli.editMetadata(target,key),'jira.workitem.field.update-metadata');
+     const {fields}=z.object({fields:z.array(z.object({id:z.string()}).passthrough())}).parse(response);
+     return Object.fromEntries(fields.map(field=>[field.id,field]));
+    });
+    const [current,fields]=await Promise.all([values(),metadata]);return {values:current,metadata:fields};
+   },
+   async save(fields){
+    await run(config,(cli,target)=>mutate('Field update',async()=>{
+     z.object({success:z.literal(true),issue:z.object({key:z.literal(key)})}).parse(data(await cli.updateFields(target,key,fields),'jira.workitem.update'));
+    }));
+    verifySavedFields(await values(),fields);
+   }
+  };
  }
  async function workflow(config:Connection,key:string,statusIds:string[]){
   return {
@@ -86,5 +111,5 @@ export function twgWrites(make=(path:string)=>new TwgConnection(path)){
    }finally{await rm(directory,{recursive:true,force:true});}
   });
  }
- return {workflow,post,upload,close(){closed=true;for(const cli of active)cli.close();active.clear();}};
+ return {editor,workflow,post,upload,close(){closed=true;for(const cli of active)cli.close();active.clear();}};
 }

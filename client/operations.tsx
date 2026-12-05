@@ -27,6 +27,11 @@ export function OperationsProvider({hostId,children}:{hostId:string;children:Rea
  },retry:false,gcTime:30*60*1000,refetchInterval:query=>query.state.data?.receipts.some(unresolvedOperation)?1500:15000,refetchIntervalInBackground:false});
  const signature=query.data?.receipts.map(r=>`${r.id}:${r.state}:${r.reviewedAt??''}:${r.observation?.statusId??''}`).join('|');
  useEffect(()=>{if(signature)void cache.invalidateQueries({queryKey:['jira-board',hostId]});},[signature,cache,hostId]);
+ const confirmedEdits=query.data?.receipts.filter(r=>r.kind==='fields'&&r.state==='confirmed').map(r=>r.id).join('|');
+ useEffect(()=>{
+  if(!confirmedEdits)return;
+  for(const name of ['jira-issue-details','jira-workspace-issue'])void cache.invalidateQueries({queryKey:[name,hostId,revision]});
+ },[confirmedEdits,cache,hostId,revision]);
  const record=(r:OperationReceipt)=>cache.setQueryData<OperationFeed>(key,old=>({...old??empty,receipts:[...(old?.receipts??[]).filter(previous=>previous.id!==r.id),r]}));
  const refresh=()=>{void query.refetch();};
  async function ensure(id:string){const receipt=cache.getQueryData<OperationFeed>(key)?.receipts.find(r=>r.id===id);if(receipt?.updatedAt===0)record(await recover({revision,receipt}));}

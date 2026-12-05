@@ -89,7 +89,7 @@ export async function fetchBoard(config:Connection,sprintId?:number):Promise<Boa
   return boardSchema.parse({site,boardId:id,name:board.name,checkedAt:new Date().toISOString(),user:{displayName:user.displayName},columns:board.columnConfig.columns.map(c=>({name:c.name,statusIds:c.statuses.map(s=>s.id)})),sprints,selectedSprintId,issues});
 }
 
-function timeoutSignal(ms:number){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),ms);timer.unref();return controller.signal;}
+export function timeoutSignal(ms:number){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),ms);timer.unref();return controller.signal;}
 
 export async function issueSession(config:Connection,key:string,fetcher:typeof fetch=metadataFetch){
   assertRestConnection(config);

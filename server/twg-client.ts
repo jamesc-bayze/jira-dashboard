@@ -116,6 +116,15 @@ export class TwgConnection {
     return this.json(['jira','workitem','attachment','download','--attachment-id',id,'--output-path',path,
       '--site',new URL(value.site).hostname,'--profile',value.profile]);
   }
+  editMetadata(target:{site:string;profile:string},key:string){
+    this.validateKey(key);return this.scoped(['jira','workitem','field','update-metadata','--id',key,'--include-system-fields'],target);
+  }
+  editValues(target:{site:string;profile:string},key:string){
+    this.validateKey(key);return this.scoped(['jira','workitem','bulk-get',key,'--strict','--fields','summary,priority,labels,duedate,assignee'],target);
+  }
+  updateFields(target:{site:string;profile:string},key:string,fields:Record<string,unknown>){
+    this.validateKey(key);return this.scoped(['jira','workitem','update','--id',key,'--fields-json',JSON.stringify(fields)],target);
+  }
   readTransitions(target:{site:string;profile:string},key:string){
     this.validateKey(key);return this.scoped(['jira','workitem','transition','--id',key],target);
   }

@@ -1,3 +1,5 @@
+import {fieldIds} from '../shared/field-edits';
+import {verifySavedFields,userChoices,type EditAdapter} from './field-edits';
 import {mcpFailure} from './mcp-diagnostics';
 import {isDeepStrictEqual} from 'node:util';
 import {OperationDeliveryFailure,OperationFailure} from './operation-errors';
@@ -11,7 +13,7 @@ import {normalizeComment} from './comments';
 import {descriptionDocument} from './jira-html';
 import {TRANSFER_LIMIT} from '../shared/attachments';
 import {uploadMedia} from './mcp-upload';
-export interface McpWriter extends McpContentReader {hasWriteAccess():boolean;boardTools():Promise<Tool[]>;writeJiraTool(name:McpWriteTool,args:Record<string,unknown>):Promise<unknown>}
+export interface McpWriter extends McpContentReader {readIssueTool?(args:Record<string,unknown>):Promise<unknown>;hasWriteAccess():boolean;boardTools():Promise<Tool[]>;writeJiraTool(name:McpWriteTool,args:Record<string,unknown>):Promise<unknown>}
 export function assertMcpWrites(config:Connection){if(config.transport!=='mcp'||!config.mcpWrites)throw Error('Enable Jira changes through MCP in Settings first.');}
 const unwrap=(v:unknown)=>v&&typeof v==='object'&&'data' in v?(v as {data:unknown}).data:v;
 const field=z.object({name:z.string().optional(),required:z.boolean().optional(),schema:z.object({type:z.string().optional(),custom:z.string().optional()}).optional(),operations:z.array(z.string()).optional(),allowedValues:z.array(z.unknown()).optional()});
@@ -68,6 +70,46 @@ export function mcpWrites(reader:McpWriter,site:string,fetcher:typeof fetch=fetc
  return {
   identity:JSON.stringify([site,'mcp',binding.accountId,binding.cloudId]),
   async uploadSettings(){check();await prepare('uploadAttachmentToJiraIssue',{issueIdOrKey:'CHECK-1',filePath:'attachment'});return {enabled:true,uploadLimit:TRANSFER_LIMIT,limitSource:'plugin' as const};},
+  editor(key:string):EditAdapter{
+   async function load(){
+    const tools=await reader.boardTools();
+    const props=tools.find(t=>t.name==='getJiraIssue')?.inputSchema.properties??{};
+    if(!('includeEditableFields' in props)&&!('expand' in props)||!tools.some(t=>t.name==='editJiraIssue'&&t.inputSchema.properties?.fields))
+     throw Error('This MCP connection does not advertise issue edit metadata and field updates. Open the issue in Jira to edit it.');
+    const metadataArgs='includeEditableFields' in props?{includeEditableFields:true}:{expand:'editmeta'};
+    const result=await read('getJiraIssue',{issueIdOrKey:key,fields:[...fieldIds],view:'full',...metadataArgs});
+    const parsed=z.object({key:z.literal(key),fields:z.record(z.string(),z.unknown()),editableFields:z.record(z.string(),z.unknown()).optional(),editmeta:z.object({fields:z.record(z.string(),z.unknown())}).optional()}).safeParse(result);
+    const metadata=parsed.data?.editableFields??parsed.data?.editmeta?.fields;
+    if(!parsed.success||!metadata)throw Error('MCP did not return editable fields for this issue. Open the issue in Jira.');
+    const values=parsed.data.fields;
+    // The full MCP view can omit nulls. Verify emptiness before offering a blank input.
+    for(const id of ['duedate','assignee','priority','labels']){
+     if(Object.hasOwn(values,id)||!metadata[id]||!reader.readIssueTool)continue;
+     check();
+     const found=unwrap(await reader.readIssueTool({cloudId:binding.cloudId,jql:`key = "${key}" AND ${id} is EMPTY`,fields:['key'],maxResults:1,view:'full',searchResultMode:'issues'}));
+     check();
+     if(z.object({issues:z.array(z.object({key:z.literal(key)})).length(1)}).safeParse(found).success)values[id]=id==='labels'?[]:null;
+    }
+    return {values,metadata};
+   }
+   return {read:load,
+    users:async query=>{
+     const tool=(await reader.boardTools()).find(t=>t.name==='listJiraIssueAssignableUsers');
+     const props=tool?.inputSchema.properties??{};
+     const issueParam='issueKey' in props?'issueKey':'issueIdOrKey' in props?'issueIdOrKey':undefined;
+     if(!issueParam)throw Error('MCP does not advertise issue-scoped assignee search. Change the assignee in Jira.');
+     const result=await read('listJiraIssueAssignableUsers',{[issueParam]:key,query});
+     return userChoices(Array.isArray(result)?result:z.object({users:z.array(z.unknown())}).parse(result).users);
+    },
+    save:async fields=>{
+     const input=await prepare('editJiraIssue',{issueIdOrKey:key,fields});
+     await uncertain('Field update',async()=>{
+      await write('editJiraIssue',input);
+      verifySavedFields((await load()).values,fields);
+     });
+    }
+   };
+  },
   workflow(key:string){let offered:Awaited<ReturnType<typeof transitions>>|undefined;return {
    availableTransitions:async()=>offered=await transitions(key),
    transition:async(id:string,fields:Record<string,unknown>={})=>{

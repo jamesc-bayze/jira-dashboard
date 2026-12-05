@@ -1,3 +1,4 @@
+import {FieldEditor} from './field-editor';
 import {MoveDiagnostics} from './move-diagnostics';
 import {type} from './design';
 import {OperationFeedback} from './operations';
@@ -47,8 +48,7 @@ export function IssueDetails({activity,issueNavigation,startAvailable=true,conte
    </View>{query.data?<IssueRelationships value={query.data.relationships} theme={theme}/>:null}{contentAvailable?<><IssueAttachments readOnly={readOnly} connectionRevision={connectionRevision} issueKey={issue.key} hostId={hostId} theme={theme}/><IssueComments readOnly={readOnly} connectionRevision={connectionRevision} issueKey={issue.key} hostId={hostId} theme={theme}/></>:null}
   </View>
   <View style={{padding:wide?16:0,paddingTop:16,borderRadius:wide?radii.card:0,backgroundColor:wide?c.surface1:'transparent',borderTopWidth:wide?0:1,borderTopColor:c.border,width:wide?300:'100%',gap:16,flexShrink:0}}>
-   <Text style={{color:c.foreground,fontSize:16,fontWeight:'400'}}>Jira fields</Text>
-   <IssueFields issue={issue} details={query.data} theme={theme}/>
+   {readOnly?<><Text style={{color:c.foreground,fontSize:16,fontWeight:'400'}}>Jira fields</Text><IssueFields issue={issue} details={query.data} theme={theme}/></>:<FieldEditor key={JSON.stringify([hostId,connectionRevision,issue.key])} issueKey={issue.key} hostId={hostId} revision={connectionRevision} theme={theme}><IssueFields issue={issue} details={query.data} theme={theme}/></FieldEditor>}
   </View>
   </View>
  </DetailsShell>;
