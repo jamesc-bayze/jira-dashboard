@@ -1,6 +1,6 @@
 {
   "name": "paseo-jira-sprint-workspace",
-  "version": "1.4.3",
+  "version": "1.4.5",
   "type": "module",
   "scripts": {
     "prototype": "node prototype/connect.mjs",
@@ -23,7 +23,7 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@getpaseo/client": "0.14.0",
+    "@getpaseo/client": "0.18.0",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@napi-rs/keyring": "2.1.2",
     "parse5": "8.1.0"
@@ -61,7 +61,7 @@
   ],
   "devDependencies": {
     "@cypress/vite-dev-server": "^8.0.0",
-    "@getpaseo/plugin": "0.14.0",
+    "@getpaseo/plugin": "0.18.0",
     "@tanstack/react-query": "^5.90.11",
     "@types/node": "^24.0.0",
     "@types/react": "~19.2.0",

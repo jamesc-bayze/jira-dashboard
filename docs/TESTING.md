@@ -1,5 +1,21 @@
 # Testing Jira Sprint Workspace
 
+## 1.4.5 release verification — 2026-12-04
+
+Both typechecks, 328 backend tests, 279 Chrome component/capture tests and 15 release-verifier tests passed. Production dependencies have zero audit findings. The 155-file production tarball matches source, builds from a clean extraction, and activates/reloads in a separate Paseo 0.19.0 daemon. The release preserves all three connection methods and ships the previously merged 0.18.x/0.19.x support window. Public media uses fictional data; no live Jira writes or changes to the daily installation. Final package identity and publication results are retained outside package contents and in the GitHub release.
+
+## Two-release support policy (unreleased) — 2026-12-03
+
+The manifest accepts 0.18.x and 0.19.x only (`>=0.18.0 <0.20.0`). Range boundary checks reject 0.17.x and 0.20.0 and accept both supported lines. Locked 0.18.0 and isolated exact 0.19.0 SDKs pass both typechecks and all 328 backend tests. The 0.18.0 baseline passes all 279 browser tests; all 15 release-verifier tests pass with the new check names. A clean production-only package build passes and the dependency audit reports zero vulnerabilities. No version bump, publication or live installation change accompanies this policy change. Historical verification below describes previous releases, not the current support window.
+
+## 1.4.4 / Paseo 0.19.0 verification — 2026-12-03
+
+Both the locked 0.14.0 SDK baseline and exact plugin/client SDK 0.19.0 pass both typechecks and 328 backend tests. Both pass all 279 browser tests across 30 specs. CI retains 0.15.0 typechecks and full 0.15.2/0.16.0/0.17.1/0.18.1 coverage and adds full 0.19.0 checks without renaming required jobs. All three Jira connection methods remain covered.
+
+The original `<0.19.0` range rejected installation on an isolated 0.19.0 daemon. A production-prepared copy with the wider range activated and reloaded. A separate desktop profile rendered dashboard setup, expanded project mappings and all connection methods. Missing synthetic credentials returned the expected error before contacting Jira; MCP host-browser confirmation and write permission remained off. No live Jira writes or daily installation changes were made. The daily daemon stayed running. The production-only candidate activated and reloaded; saved appearance preferences survived replacement and were restored after verification. Existing screenshots remain representative.
+
+The initial target-SDK browser run had one attachment-tooltip visibility failure; the focused 18-test rerun and final full 279-test run passed. Compatible locked transitive updates to cross-spawn, ws and terser clear the newly reported audit findings. Both production and full dependency audits report zero vulnerabilities; all 15 release-verifier tests pass. Final artifact identity and publication evidence are recorded outside the package in the release checklist and GitHub release. Directory PR/deployment waiting is excluded by the maintainer.
+
 ## 1.4.3 / Paseo 0.18.1 verification
 
 The unchanged source passed both typechecks, 328 backend tests and all 279 browser tests across 30 specs using exact plugin/client SDK 0.18.1 in a separate checkout. The locked 0.14.0 baseline also passed full source/package checks. CI retains 0.15.0 typechecks and full 0.15.2/0.16.0/0.17.1 checks and adds full 0.18.1 verification without renaming required jobs.
@@ -282,7 +298,9 @@ Prepared after UI/media PR #39 merged with all four checks green. Package, shrin
 
 ## CI coverage
 
-The required checks are **Build, tests & package · Paseo 0.14.0**, **SDK compatibility · Paseo 0.15.2**, and **Secret scan · source & history**. The baseline runs the locked SDK, release-tool tests, clean extracted package build, full checks and browser tests. Compatibility first runs both typechecks against exact 0.15.0 SDKs, restores locked dependencies, runs the full suite against exact 0.15.2 SDKs, restores again, and runs full checks and browser tests against exact 0.16.0 SDKs, then restores again and repeats full checks and browser tests against exact 0.17.1 and 0.18.1 SDKs. The historical job name remains stable for branch protection and release verification. Gitleaks scans history and current source separately. The release verifier and main branch rules use these same three names.
+The required checks for the two-release support policy are **Build, tests & package · minimum Paseo**, **SDK compatibility · latest Paseo**, and **Secret scan · source & history**. The baseline uses locked 0.18.0 SDKs and runs release-tool tests, a clean extracted package build, full checks and browser tests. The compatibility job runs full checks and browser tests against exact 0.19.0 SDKs. Older SDK suites are removed because those Paseo lines are no longer supported. Gitleaks scans history and source separately. Keep these version-neutral names synchronized with the npm release verifier and branch rules.
+
+When merging this change, migrate the main branch rules from `Build, tests & package · Paseo 0.14.0` and `SDK compatibility · Paseo 0.15.2` to the two new names above, retaining the secret-scan requirement. Do this alongside the PR merge, after its new checks pass; changing live protection while main still uses the previous workflow would leave mismatched requirements.
 
 
 ## Screenshot refresh — 2026-11-12
@@ -294,3 +312,9 @@ Six mocked capture tests generated eight public PNGs. The refreshed details view
 Both typechecks, 317 Node tests, source audit and 149-file package validation passed. Browser coverage exercised 237 tests; the full run exposed an outdated mobile field-order assertion, corrected and passed in the 38-test affected-suite rerun. The final 11-test destination suite also passed after adding branch-choice propagation and a mobile chooser case. REST, TWG and MCP fixtures cover explicit selection, no-op cancellation, linked-workspace opening and project selection before a mocked move. Backend regressions cover duplicate pairs, reordered/removed/foreign choices, per-mapping move triggers, selected repository/provider/skill, and saved-receipt conflicts before writes.
 
 An isolated macOS arm64 Paseo 0.15.4 host saved two destinations under a single DEMO Jira card using temporary folders. The real client also rendered the project chooser and repository paths on that host using a temporary fixture-only server with creation/write handlers disabled. No live Jira writes, real agents, version bump or publishing.
+
+## Public dark-theme gallery — 2026-12-04
+
+The 11 registry capture scenarios passed in Chrome 158 and generated 14 reviewed PNGs. All public screenshots now use a consistent charcoal palette with blue accents, framed for their subject: a complete board, docked details, agent states, repository choice, mappings, filters and mobile details. Secondary documentation captures cover appearance, connection diagnostics, labeling, saved boards and move feedback.
+
+Regenerate with `npm run test:ui -- --spec cypress/registry/listing.cy.tsx --config screenshotsFolder=/tmp/jira-public-gallery`. Review every image before copying `registry-*.png` to its corresponding `assets/*.png` path and updating the exact media digests in `scripts/secret-audit.mjs`. The preview-only host adapter supplies synthetic projects, responses and themed native select controls; plugin components remain real. These are browser previews, not native-device or live-Jira verification. No private Jira data or live writes are used.

@@ -142,7 +142,7 @@ class ReleaseGates(unittest.TestCase):
             release.verify_ci([good], lambda _: [{"name": "check (24)", "conclusion": "success"}])
 
     def test_each_current_release_gate_is_required(self):
-        names = {"Build, tests & package · Paseo 0.14.0", "SDK compatibility · Paseo 0.15.2", "Secret scan · source & history"}
+        names = {"Build, tests & package · minimum Paseo", "SDK compatibility · latest Paseo", "Secret scan · source & history"}
         self.assertEqual(release.CHECKS, names)
         good = {"id": 1, "run_number": 1, "event": "push", "head_branch": "main", "status": "completed", "conclusion": "success"}
         for missing in names:

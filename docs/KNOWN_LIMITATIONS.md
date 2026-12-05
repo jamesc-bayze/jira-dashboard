@@ -6,7 +6,7 @@
 - Replies are top-level Jira comments with a link to the original. The dashboard renders recognized links as nested replies across all transports; native parent IDs take precedence. Native threaded reply creation and reactions are not implemented.
 - Some workflow fields cannot be completed through the plugin; the transition dialog directs the user to Jira. Failed moves keep the original column.
 - Panel selection/size is session state. Comment drafts persist in local app/browser storage on desktop and web, scoped to host, site, verified account and issue. Native clients or unavailable/full storage retain drafts only for the session and show a warning; copy the draft before reloading. Local drafts are not synchronized to other devices. Sprint selection is persisted per board. The search and selected mobile column are remembered per host and board during the client session.
-- Provider and isolation choices are explicit. Paseo 0.14 does not expose every saved project default through its plugin API.
+- Provider and isolation choices are explicit; the plugin does not inherit every saved project creation default.
 - Attachment support has transfer/type/client limits documented in [Jira setup](JIRA_SETUP.md). Local browser preview is for local desktop connections; remote/mobile use in-app preview.
 - Automated browser tests use host adapters and synthetic Jira data. They do not prove real Jira permissions or every host/device behavior. The user completed a mobile review; clean Git installation was also verified. Real Jira write tests are not a release requirement. See [Testing](TESTING.md).
 - Version 1.0.0 supports REST, Teamwork Graph CLI and Atlassian MCP. The distribution questions about local tokens and shared hosts remain open with Atlassian. See the [authentication policy review](ATLASSIAN_AUTH_POLICY.md).
@@ -15,7 +15,7 @@
 
 | Host | 1.0.0 verification |
 | --- | --- |
-| macOS on Apple silicon | Verified on a local Paseo host. Host testing includes Paseo 0.14.0, 0.15.x and an isolated 0.16.0 daemon with its bundled web client. |
+| macOS on Apple silicon | Verified on a local Paseo host. Supported host lines are Paseo 0.18.x and 0.19.x; isolated desktop/daemon verification covers 0.18.1 and 0.19.0. |
 | Linux | Automated checks run on Ubuntu. Installation on a running Linux daemon and MCP credential storage through Secret Service remain unverified. |
 | Windows and Intel Macs | Host installation and credential storage remain unverified. |
 

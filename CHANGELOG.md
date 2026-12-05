@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+- Recognize existing active workspaces by an exact, unique Jira issue key across all Paseo projects when refreshing the sprint. Creation mappings no longer hide work created elsewhere before an issue entered the sprint. Preserve saved links and leave ambiguous matches unresolved.
+
+## 1.4.5
+
+- Refresh all 14 public screenshots in a consistent dark theme, with clearer framing and fictional product-team issues.
+- Curate the README and plugin gallery around the board, docked details, agent activity, multi-repository selection and mobile browsing.
+
+- Limit supported Paseo versions to the latest two stable release lines: 0.18.x and 0.19.x (`>=0.18.0 <0.20.0`). Older lines are no longer supported.
+- Raise the locked minimum SDK to 0.18.0 and reduce CI to the minimum and latest supported SDKs. Keep all three Jira connection methods.
+
+## 1.4.4
+
+- Support Paseo 0.19.x, verified against exact 0.19.0 SDKs and an isolated daemon and desktop profile. Preserve 0.14.x through 0.18.x compatibility and the locked 0.14.0 minimum SDK.
+- Add full 0.19.0 checks to the existing compatibility CI job while retaining earlier checks and required job names.
+- Refresh compatible transitive dependencies: cross-spawn, ws and terser, addressing newly reported security advisories.
+
+All three Jira connection methods remain supported. No application behavior or screenshots changed.
+
 ## 1.4.3
 
 - Support Paseo 0.18.x, verified against exact 0.18.1 SDKs and an isolated 0.18.1 daemon and desktop profile. Preserve 0.14.x through 0.17.x compatibility.
