@@ -22,10 +22,12 @@ export function parseBoardUrl(value:string) {
   if(!Number.isSafeInteger(id)||id<1) throw new Error('Invalid board ID.');
   return {site:url.origin,id};
 }
+export class JiraPermissionScopeError extends Error {}
+
 export function createReader(cloudId:string, auth:Credentials|(()=>Promise<Credentials>), fetcher:typeof fetch=metadataFetch) {
   if(!/^[a-f0-9-]{36}$/i.test(cloudId)) throw new Error('Invalid Jira cloud ID.');
   return async(path:string,query:Record<string,string>={}) => {
-    if(!/^\/rest\/api\/3\/(myself|status|search\/jql)$|^\/rest\/agile\/1\.0\/board\/\d+\/(configuration|sprint)$|^\/rest\/software\/1\.0\/board\/\d+\/sprint\/\d+\/issue$/.test(path)&&!/^\/rest\/api\/3\/project\/[A-Z][A-Z0-9_]*\/statuses$/.test(path)) throw new Error('Unsupported read endpoint.');
+    if(!/^\/rest\/api\/3\/(myself|mypermissions|status|search\/jql)$|^\/rest\/agile\/1\.0\/board\/\d+\/(configuration|sprint)$|^\/rest\/software\/1\.0\/board\/\d+\/sprint\/\d+\/issue$/.test(path)&&!/^\/rest\/api\/3\/project\/[A-Z][A-Z0-9_]*\/statuses$/.test(path)) throw new Error('Unsupported read endpoint.');
     const url=new URL(`https://api.atlassian.com/ex/jira/${cloudId}${path}`);url.search=new URLSearchParams(query).toString();
     const credentials=typeof auth==='function'?await auth():auth;
     let response:Response;
@@ -33,6 +35,7 @@ export function createReader(cloudId:string, auth:Credentials|(()=>Promise<Crede
     if(!response.ok){
       let scopeMismatch=false;
       if(response.status===401){try {const body=await response.json() as {message?:string};scopeMismatch=body.message==='Unauthorized; scope does not match';} catch {/* Never expose raw responses. */}}
+      if(scopeMismatch && path==='/rest/api/3/mypermissions')throw new JiraPermissionScopeError('Missing permission-read scope.');
       if(scopeMismatch && path==='/rest/api/3/search/jql') throw new Error('The Jira token needs these read scopes for workspace details: read:issue-details:jira, read:audit-log:jira, read:avatar:jira, read:field-configuration:jira, read:issue-meta:jira. Update jira.env, then refresh.');
       if(scopeMismatch) throw new Error(`Token scopes do not cover ${path}. Check the scopes in docs/JIRA_SETUP.md.`);
       const hints:Record<number,string>={401:'Jira rejected the credentials. Check email, token and expiry.',403:'Jira denied access. Check token scopes and account permissions.',404:'Board or sprint not found, or not visible to this account.',429:'Jira rate limit reached. Wait before refreshing.'};

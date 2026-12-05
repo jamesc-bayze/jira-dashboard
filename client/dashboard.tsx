@@ -77,7 +77,7 @@ function Editor({theme,layout,hostId,initial,onSave,saving,error,saved,setSaved}
     </>:null}
     </View>
     {draft.transport==='mcp'?<McpSettings theme={theme} hostId={hostId} boardUrl={draft.boardUrl} writeAccess={draft.mcpWrites}/>:null}
-    {draft.transport==='twg'?<TwgSettings theme={theme} boardUrl={draft.boardUrl} executable={draft.twgExecutable??'twg'} profile={draft.twgProfile??'default'} onChange={(executable,profile)=>{setSaved(false);setDraft({...draft,twgExecutable:executable,twgProfile:profile});}}/>:null}
+    {draft.transport==='twg'?<TwgSettings writeAccess={draft.twgWrites} theme={theme} boardUrl={draft.boardUrl} executable={draft.twgExecutable??'twg'} profile={draft.twgProfile??'default'} onChange={(executable,profile)=>{setSaved(false);setDraft({...draft,twgExecutable:executable,twgProfile:profile});}}/>:null}
     <View style={{flexDirection:layout.compact?'column':'row',gap:16,alignItems:layout.compact?'stretch':'center',paddingVertical:8}}>
     <View style={{flex:1,gap:6}}><Text style={{color:theme.colors.foreground,fontWeight:'400'}}>Refresh interval</Text><Text style={{color:theme.colors.foregroundMuted,fontSize:13}}>How often the board checks Jira for updates.</Text></View>
     <View style={{width:layout.compact?'100%':260,gap:8}}>

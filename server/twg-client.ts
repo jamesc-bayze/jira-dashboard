@@ -46,6 +46,24 @@ export class TwgConnection {
         'TWG request failed. Check CLI installation, authorization and command compatibility on the Paseo host.');
     } finally { this.pending.delete(controller); }
   }
+  async writeContracts() {
+    const controller=new AbortController();
+    this.pending.add(controller);
+    const supports=async(command:string[],flags:string[])=>{
+      try {
+        const help=await this.run({executable:this.executable,args:['jira','workitem',...command,'--help'],signal:controller.signal});
+        return flags.every(flag=>help.split(/[\s,=]+/).includes(flag));
+      } catch {return null;}
+    };
+    try {
+      const [move,comment,upload]=await Promise.all([
+        supports(['transition'],['--id','--transition-id','--fields-json']),
+        supports(['comment','create'],['--issue-id','--body','--body-format']),
+        supports(['attachment','upload'],['--issue-id','--file']),
+      ]);
+      return {move,comment,upload};
+    } finally {this.pending.delete(controller);}
+  }
   /** Offline discovery in supported TWG builds; not proof of authorization. */
   capabilities() { return this.json(['capabilities']); }
   /** Read command help before any authenticated request; never fall back to a default profile. */

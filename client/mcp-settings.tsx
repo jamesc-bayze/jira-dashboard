@@ -74,7 +74,7 @@ function McpConnection({theme,hostId,site,boardUrl,writeAccess}:{theme:SettingsT
     <Action theme={theme} icon="Unplug" label="Disconnect MCP" danger disabled={!valid} onPress={()=>void run('disconnect')}/>
    </>}
   </View>
-  {report?<ConnectionCheckResult theme={theme} result={report}/>:null}
+  {report?<ConnectionCheckResult transport="mcp" consent={writeAccess&&!!state?.writeAccess} theme={theme} result={report}/>:null}
   <Text style={{color:c.foregroundMuted,fontSize:12,lineHeight:18}}>Credentials are stored securely on this host. Dashboard access uses the connection selected above.</Text>
   {error?<Text accessibilityRole="alert" style={{color:c.statusDanger,fontSize:13,lineHeight:19}}>{error}</Text>:null}
  </View>;

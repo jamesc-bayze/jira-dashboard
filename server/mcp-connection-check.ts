@@ -5,7 +5,7 @@ import {createMcpDashboard,type McpBoardReader} from './mcp-dashboard';
 import type {McpIssueReader} from './mcp-issue';
 import type {Tool} from '@modelcontextprotocol/sdk/types.js';
 import type {McpBinding} from './mcp-binding';
-import {MCP_BOARD_TOOLS,boardTool} from './mcp-tools';
+import {MCP_BOARD_TOOLS,boardTool,writeTool,type McpWriteTool} from './mcp-tools';
 interface CheckReader extends McpBoardReader,McpIssueReader {checkReadAccess():Promise<McpBinding>;listTools():Promise<Tool[]>}
 /** Explicit read-only check of draft settings; never reconnects or launches consent. */
 export async function checkMcpConnection(input:{hostId:string;boardUrl:string},connect:(target:{hostId:string;site:string})=>Promise<CheckReader>){
@@ -53,6 +53,14 @@ export async function checkMcpConnection(input:{hostId:string;boardUrl:string},c
   const data=result&&typeof result==='object'&&'data' in result?(result as {data:unknown}).data:result;
   z.object({issues:z.array(z.object({key:z.string().min(1)}))}).parse(data);
   const after=connection.verifiedBinding();if(after.accountId!==binding.accountId||after.cloudId!==binding.cloudId||after.siteUrl!==site)throw Error();
-  report('passed','Independent issue search is available.');return {ok:true,steps};
+  const supports=(name:McpWriteTool,args:Record<string,string>)=>{
+    try{writeTool(tools,name,{cloudId:binding.cloudId,issueIdOrKey:'CHECK-1',...args});return true;}catch{return false;}
+  };
+  const contracts={
+    move:supports('transitionJiraIssue',{transitionId:'1'}),
+    comment:supports('addOrEditJiraIssueComment',{commentBody:'check',contentFormat:'markdown',responseContentFormat:'html'}),
+    upload:supports('uploadAttachmentToJiraIssue',{filePath:'attachment'})&&supports('uploadAttachmentToJiraIssue',{fileId:'1'}),
+  };
+  report('passed','Independent issue search is available.');return {ok:true,steps,contracts};
  }catch{steps.push({label,state:'failed',message:failures[label]??'MCP connection check failed.'});return {ok:false,steps};}
 }

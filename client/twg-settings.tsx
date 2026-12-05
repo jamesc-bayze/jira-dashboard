@@ -7,7 +7,7 @@ import type {z} from 'zod';
 import {twgStart,twgPoll,twgCancel,twgState,twgTarget} from '../shared/twg';
 import {ConnectionCheckResult} from './connection-check';
 import {Action,SectionTitle,type SettingsTheme} from './settings-ui';
-export function TwgSettings({theme,boardUrl,executable:path,profile,onChange}:{theme:SettingsTheme;boardUrl:string;executable:string;profile:string;onChange:(path:string,profile:string)=>void}) {
+export function TwgSettings({theme,boardUrl,executable:path,profile,writeAccess,onChange}:{theme:SettingsTheme;boardUrl:string;executable:string;profile:string;writeAccess?:boolean;onChange:(path:string,profile:string)=>void}) {
  const height=useControlHeight();const start=useRpc(twgStart),poll=useRpc(twgPoll),cancel=useRpc(twgCancel);
  const [job,setJob]=useState<z.infer<typeof twgState>>(),[starting,setStarting]=useState(false),[error,setError]=useState('');
  const mounted=useRef(true);const active=useRef<string|undefined>(undefined);
@@ -18,8 +18,10 @@ export function TwgSettings({theme,boardUrl,executable:path,profile,onChange}:{t
   const tick=async()=>{try{const next=await poll({id:job.id});if(!stopped){setJob(next);if(next.state==='running')timer=setTimeout(tick,1000);else active.current=undefined;}}catch{if(!stopped){void cancel({id:job.id}).catch(()=>{});active.current=undefined;setJob(undefined);setError('Unable to check progress. Please retry.');}}};
   timer=setTimeout(tick,1000);return()=>{stopped=true;clearTimeout(timer);};
  },[job?.id,job?.state,poll,cancel]);
+ const [checkedTarget,setCheckedTarget]=useState('');
+ const targetKey=JSON.stringify([boardUrl,path,profile]);
  const run=async(action:'login'|'check')=>{
-  setStarting(true);setError('');setJob(undefined);
+  setCheckedTarget(targetKey);setStarting(true);setError('');setJob(undefined);
   try{const next=await start({action,executable:path.trim(),site,profile,...(boardId?{boardId}:{})});active.current=next.id;if(mounted.current)setJob(next);else{void cancel({id:next.id}).catch(()=>{});}}
   catch{if(mounted.current)setError('Unable to start TWG. Use twg or an absolute executable path, and check whether another operation is running.');}
   finally{if(mounted.current)setStarting(false);}
@@ -42,7 +44,7 @@ export function TwgSettings({theme,boardUrl,executable:path,profile,onChange}:{t
    <Action theme={theme} icon="PlugZap" label={busy?'Checking…':'Test connection'} disabled={busy||!path.trim()||!target.success||!boardId} onPress={()=>void run('check')}/>
    {busy?<ActivityIndicator size="small" color={c.accent}/>:null}
   </View>
-  {job&&job.state!=='running'?<ConnectionCheckResult theme={theme} result={job.result??{ok:job.state==='succeeded',steps:[{label:'Board access',state:job.state==='succeeded'?'passed':job.state==='unverified'||job.state==='cancelled'?'skipped':'failed',message:job.message}]}}/>:null}
+  {checkedTarget===targetKey&&job&&job.state!=='running'?<ConnectionCheckResult transport="twg" consent={!!writeAccess} theme={theme} result={job.result??{ok:job.state==='succeeded',steps:[{label:'Board access',state:job.state==='succeeded'?'passed':job.state==='unverified'||job.state==='cancelled'?'skipped':'failed',message:job.message}]}}/>:null}
   {error?<Text accessibilityRole="alert" style={{color:c.statusDanger}}>{error}</Text>:null}
  </View>;
 }

@@ -1,3 +1,4 @@
+import {MoveDiagnostics} from './move-diagnostics';
 import {type} from './design';
 import {OperationFeedback} from './operations';
 import {FocusScope} from './focus-scope';
@@ -38,6 +39,7 @@ export function IssueDetails({activity,issueNavigation,startAvailable=true,conte
   <StartWork activity={activity} showLabel linkedWorkspace={issue.linkedWorkspace} canStart={startAvailable&&canStartWork(issue)} mappingReady={mappingReady} onConfigureMapping={startAvailable?onConfigureMapping:undefined} theme={theme} navigation={navigation} issueKey={issue.key} sprintId={sprintId} onStarted={onStarted} footer={
    <IssueMeta grow issue={issue} theme={theme}><IconAction dense role="link" theme={theme} label="Open in Jira" icon="ExternalLink" align="left" onPress={onOpenJira}/></IssueMeta>
   }/>
+  <MoveDiagnostics issueKey={issue.key} sprintId={sprintId} status={issue.status} scope={JSON.stringify([hostId,connectionRevision])} disabled={readOnly} theme={theme} openJira={onOpenJira}/>
   <WorkspaceActivityDetails link={issue.linkedWorkspace} hostId={hostId} theme={theme} navigation={navigation}/>
   <View style={{flexDirection:wide?'row':'column',gap:wide?24:12,alignItems:'flex-start'}}>
   <View style={{gap:12,flex:wide?1:undefined,width:wide?undefined:'100%',minWidth:0}}><View style={{flexDirection:'row'}}><SectionHeading title="Description" icon="FileText" theme={theme} expanded={descriptionExpanded} onPress={()=>setDescriptionExpanded(!descriptionExpanded)}/></View><View style={{display:descriptionExpanded?'flex':'none',gap:12}}>

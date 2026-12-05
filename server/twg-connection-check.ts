@@ -23,7 +23,8 @@ export async function checkTwgConnection(cli:TwgConnection,input:{site:string;pr
   label='Workspace issue search';
   z.object({apiVersion:z.literal('v2'),command:z.literal('jira.workitem.query'),data:z.object({issues:z.array(z.object({key:z.string().regex(/^[A-Z][A-Z0-9_]*-[1-9]\d*$/)}))})}).parse(await cli.searchAssignedIssues(target));
   passed('Independent issue search is available.');
-  return {ok:true,steps};
+  const build=z.object({data:z.object({build:z.object({version:z.string().regex(/^\d+\.\d+\.\d+$/)})})}).safeParse(await cli.capabilities().catch(()=>null));
+  return {ok:true,steps,version:build.success?build.data.data.build.version:undefined,contracts:await cli.writeContracts()};
  }catch(error){
   const message=error instanceof TwgFailure||error instanceof TwgCompatibilityError?error.message:error instanceof z.ZodError?'Incomplete or unsupported Teamwork Graph response.':'Teamwork Graph could not verify this step. Check authorization and CLI compatibility on the host, then retry.';
   steps.push({label,state:'failed',message});return {ok:false,steps};

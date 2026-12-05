@@ -1,3 +1,4 @@
+import {MoveDiagnostics} from './move-diagnostics';
 import {IconAction} from './icon-action';
 import {useOperations,operationId} from './operations';
 import {unresolvedOperation,operationMessage,type OperationReceipt} from '../shared/operations';
@@ -107,6 +108,7 @@ export function BoardMoves({children,sprintId,theme,onChanged,onOptimistic,site,
   <Text accessibilityRole={message?'alert':undefined} style={{flex:1,minWidth:0,color:theme.colors.foregroundMuted,fontSize:13,lineHeight:19}}><Text style={{color:theme.colors.foreground}}>{key}</Text>{message?' · '+message:''}</Text>
   {controls}
  </View>}
+ {(!busy && !choices && message && message!=='Issue moved.')?<MoveDiagnostics key={key} issueKey={key} sprintId={sprintId} status={sourceStatus.current} targets={targets} scope={JSON.stringify([site,operations.revision])} theme={theme} openJira={()=>void openExternal(site+'/browse/'+key)}/>:null}
  </View>:null}
  {selected?<TransitionDialog destinations={selected.destinations} projectId={projectId} onProjectChange={setProjectId} theme={theme} issueKey={key} site={site} column={selected.column} development={selected.development} fields={selected.fields??[]} values={values} message={message} busy={busy} onChange={(id,value)=>setValues(v=>({...v,[id]:value}))} onClose={()=>setSelected(undefined)} onConfirm={()=>void execute(selected)}/>:null}
  {children}
