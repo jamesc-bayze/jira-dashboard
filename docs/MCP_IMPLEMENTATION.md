@@ -65,18 +65,19 @@ Mock coverage now includes status receipt variants, wrong/malformed/unreadable s
 
 Read-only catalogue inspection after plugin reload confirmed the current `uploadAttachmentToJiraIssue` description and input schema. No upload tool invocation or media request was performed.
 
-| Contract element | Evidence and result |
-| --- | --- |
-| Two phases | Confirmed by current tool description: request upload instructions with `filePath`, upload bytes locally, then attach with `fileId`. |
-| Input names | Current input schema has `cloudId`, `issueIdOrKey`, `filePath`, `fileId`; only the first two are required, additional properties forbidden. |
-| Upload command | The description/input field documentation names `uploadCommand`, but gives no JSON response nesting or exact curl syntax. |
-| Output schema | Current tools/list metadata contains no outputSchema (diagnostic records null). |
-| `data.uploadCommand` | Not fully verified: command name is confirmed, `data` wrapper remains an adapter assumption. |
-| Media response `data.id` | Not verified by the MCP catalogue or accessible official documentation. Description says the local upload obtains a fileId, without defining its JSON location. |
-| Upload destination/method/headers/grammar | Exact command format remains unverified; do not relax the restricted parser on speculation. |
-| Phase-two output | No documented JSON shape obtained; existing adapter confirms fresh issue attachment metadata instead. |
+| Contract element                          | Evidence and result                                                                                                                                             |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Two phases                                | Confirmed by current tool description: request upload instructions with `filePath`, upload bytes locally, then attach with `fileId`.                            |
+| Input names                               | Current input schema has `cloudId`, `issueIdOrKey`, `filePath`, `fileId`; only the first two are required, additional properties forbidden.                     |
+| Upload command                            | The description/input field documentation names `uploadCommand`, but gives no JSON response nesting or exact curl syntax.                                       |
+| Output schema                             | Current tools/list metadata contains no outputSchema (diagnostic records null).                                                                                 |
+| `data.uploadCommand`                      | Not fully verified: command name is confirmed, `data` wrapper remains an adapter assumption.                                                                    |
+| Media response `data.id`                  | Not verified by the MCP catalogue or accessible official documentation. Description says the local upload obtains a fileId, without defining its JSON location. |
+| Upload destination/method/headers/grammar | Exact command format remains unverified; do not relax the restricted parser on speculation.                                                                     |
+| Phase-two output                          | No documented JSON shape obtained; existing adapter confirms fresh issue attachment metadata instead.                                                           |
 
 Sources checked:
+
 - [Atlassian supported tools](https://developer.atlassian.com/cloud/rovo-mcp/guides/supported-tools/), updated November 2, 2026: catalogue/discovery overview, no exact upload response contract found.
 - [Atlassian maintainer confirmation of attachment support](https://github.com/atlassian/atlassian-mcp-server/issues/125): confirms feature availability, not output schemas.
 - [Atlassian cloud domains](https://support.atlassian.com/organization-administration/docs/ip-addresses-and-domains-for-atlassian-cloud-products/): identifies api.media.atlassian.com for attachment uploads in migration contexts; this does not establish the MCP upload command or media response contract.

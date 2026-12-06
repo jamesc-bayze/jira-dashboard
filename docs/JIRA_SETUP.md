@@ -135,25 +135,25 @@ Jira project permissions still apply: Browse projects, Add comments, and Create 
 
 Verified against Atlassian's reference and full OpenAPI scope declarations on 3 November 2026. Scope lists are endpoint-level requirements even when only selected fields are requested. The `admin` in the board configuration scope is part of a read scope. The plugin does not read audit logs or votes; those scopes appear in Atlassian's requirements for the search/issue endpoints.
 
-| Endpoint | Required granular scopes |
-| --- | --- |
-| GET /rest/api/3/status | read:status:jira |
-| GET /rest/api/3/myself | read:application-role:jira, read:group:jira, read:user:jira, read:avatar:jira |
-| GET /rest/agile/1.0/board/{boardId}/configuration | read:board-scope.admin:jira-software, read:project:jira |
-| GET /rest/agile/1.0/board/{boardId}/sprint | read:sprint:jira-software |
-| GET /rest/software/1.0/board/{boardId}/sprint/{sprintId}/issue | read:sprint:jira-software, read:issue-details:jira, read:jql:jira |
-| GET /rest/api/3/search/jql | read:issue-details:jira, read:audit-log:jira, read:avatar:jira, read:field-configuration:jira, read:issue-meta:jira |
-| GET /rest/api/3/issue/{key}?fields=status | read:issue-meta:jira, read:issue-security-level:jira, read:issue.vote:jira, read:issue.changelog:jira, read:avatar:jira, read:issue:jira, read:status:jira, read:user:jira, read:field-configuration:jira |
-| GET /rest/api/3/issue/{key}/transitions | read:issue.transition:jira, read:status:jira, read:field-configuration:jira |
-| POST /rest/api/3/issue/{key}/transitions | write:issue:jira, write:issue.property:jira |
-| GET /rest/api/3/issue/{issueIdOrKey}/comment | read:comment:jira, read:comment.property:jira, read:group:jira, read:project:jira, read:project-role:jira, read:user:jira, read:avatar:jira |
-| POST /rest/api/3/issue/{issueIdOrKey}/comment | read:comment:jira, read:comment.property:jira, read:group:jira, read:project:jira, read:project-role:jira, read:user:jira, write:comment:jira, read:avatar:jira |
-| GET /rest/api/3/issue/{issueIdOrKey}/comment/{id} | read:comment:jira, read:comment.property:jira, read:group:jira, read:project:jira, read:project-role:jira, read:user:jira, read:avatar:jira |
-| GET /rest/api/3/attachment/{id} | read:attachment:jira, read:user:jira, read:application-role:jira, read:avatar:jira, read:group:jira |
-| GET /rest/api/3/attachment/content/{id} | read:attachment:jira |
-| GET /rest/api/3/attachment/thumbnail/{id} | read:attachment:jira |
-| GET /rest/api/3/attachment/meta | read:instance-configuration:jira |
-| POST /rest/api/3/issue/{issueIdOrKey}/attachments | read:user:jira, write:attachment:jira, read:attachment:jira, read:avatar:jira |
+| Endpoint                                                       | Required granular scopes                                                                                                                                                                                  |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET /rest/api/3/status                                         | read:status:jira                                                                                                                                                                                          |
+| GET /rest/api/3/myself                                         | read:application-role:jira, read:group:jira, read:user:jira, read:avatar:jira                                                                                                                             |
+| GET /rest/agile/1.0/board/{boardId}/configuration              | read:board-scope.admin:jira-software, read:project:jira                                                                                                                                                   |
+| GET /rest/agile/1.0/board/{boardId}/sprint                     | read:sprint:jira-software                                                                                                                                                                                 |
+| GET /rest/software/1.0/board/{boardId}/sprint/{sprintId}/issue | read:sprint:jira-software, read:issue-details:jira, read:jql:jira                                                                                                                                         |
+| GET /rest/api/3/search/jql                                     | read:issue-details:jira, read:audit-log:jira, read:avatar:jira, read:field-configuration:jira, read:issue-meta:jira                                                                                       |
+| GET /rest/api/3/issue/{key}?fields=status                      | read:issue-meta:jira, read:issue-security-level:jira, read:issue.vote:jira, read:issue.changelog:jira, read:avatar:jira, read:issue:jira, read:status:jira, read:user:jira, read:field-configuration:jira |
+| GET /rest/api/3/issue/{key}/transitions                        | read:issue.transition:jira, read:status:jira, read:field-configuration:jira                                                                                                                               |
+| POST /rest/api/3/issue/{key}/transitions                       | write:issue:jira, write:issue.property:jira                                                                                                                                                               |
+| GET /rest/api/3/issue/{issueIdOrKey}/comment                   | read:comment:jira, read:comment.property:jira, read:group:jira, read:project:jira, read:project-role:jira, read:user:jira, read:avatar:jira                                                               |
+| POST /rest/api/3/issue/{issueIdOrKey}/comment                  | read:comment:jira, read:comment.property:jira, read:group:jira, read:project:jira, read:project-role:jira, read:user:jira, write:comment:jira, read:avatar:jira                                           |
+| GET /rest/api/3/issue/{issueIdOrKey}/comment/{id}              | read:comment:jira, read:comment.property:jira, read:group:jira, read:project:jira, read:project-role:jira, read:user:jira, read:avatar:jira                                                               |
+| GET /rest/api/3/attachment/{id}                                | read:attachment:jira, read:user:jira, read:application-role:jira, read:avatar:jira, read:group:jira                                                                                                       |
+| GET /rest/api/3/attachment/content/{id}                        | read:attachment:jira                                                                                                                                                                                      |
+| GET /rest/api/3/attachment/thumbnail/{id}                      | read:attachment:jira                                                                                                                                                                                      |
+| GET /rest/api/3/attachment/meta                                | read:instance-configuration:jira                                                                                                                                                                          |
+| POST /rest/api/3/issue/{issueIdOrKey}/attachments              | read:user:jira, write:attachment:jira, read:attachment:jira, read:avatar:jira                                                                                                                             |
 
 Sources: [current user](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-myself/#api-rest-api-3-myself-get), [board and sprint reads](https://developer.atlassian.com/cloud/jira/software/rest/api-group-board/), [enhanced search](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-search/#api-rest-api-3-search-jql-get), [issue and transition operations](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/), [comments](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-comments/), [attachments](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-attachments/), [full platform OpenAPI specification](https://dac-static.atlassian.com/cloud/jira/platform/swagger-v3.v3.json), [software OpenAPI specification](https://dac-static.atlassian.com/cloud/jira/software/swagger.v3.json).
 
@@ -187,18 +187,19 @@ Read-only verification on 2026-11-01 confirmed attachment listing, upload-limit 
 
 Local browser image previews: the attachment external action opens PNG, JPEG, GIF and WebP inline through a temporary server bound only to 127.0.0.1. Random preview URLs expire after five minutes, images remain in memory (25 MiB per file, 50 MiB combined), and plugin shutdown removes them. Jira tokens never enter the browser URL. A nonce probe checks that the selected host is reachable on the client’s loopback; mobile clients, remote hosts and failed local previews fall back to the existing in-app image preview. Non-image external actions continue to open the containing Jira issue. This supersedes the earlier external-action description for images.
 
-
 ### Start work status for board moves
+
 Choose **Start work on move to column** in each project mapping. The selector lists unique configured board columns alphabetically. It reads the cached board configuration only, without requesting a project workflow or status-name catalog. All underlying Jira statuses in the selected column participate in the trigger. Jira still checks each issue's actual transitions. Existing saved individual status selections resolve to their containing column. Refresh columns bypasses the board configuration cache. No new token scopes are needed.
 
 ### Metadata caching
+
 Only HTTP 200 responses containing valid JSON are cached in host memory. Workflow status names are cached for one hour; the remaining lifetimes are:
+
 - Site/cloud ID: 24 hours, shared across board, issue, comments and attachments operations.
 - Current-user identity: 1 hour.
 - Board configuration: 10 minutes.
 
 Caches are bounded, isolated by URL and credentials, coalesce concurrent requests and reset on plugin reload. Credential changes use a different cache key; secrets are never written to disk by this cache. Errors are not cached. Issue content, sprint lists, transitions and all writes remain fresh. The unused status-observation cache has been removed.
-
 
 ### Public distribution review
 

@@ -103,7 +103,6 @@ Saved dashboard links win over workspace names, which win over agent tab titles.
 
 Current validation covers detection, independent read boundaries and legacy-link recovery. The installed desktop panel, token-scope error and no-match state were visually verified with the current token; real DEMO-7415 description and fields were also verified in the desktop Explorer on 1 November 2026 after token replacement. This historical observation predates the user’s 3 November phone review; see [Testing](docs/TESTING.md).
 
-
 ## Comments and composer
 
 Both details surfaces include a Comments section. In the desktop modal it follows the description in the left column; in the narrow workspace tab it follows Jira fields. Use initials avatars, author name, localized date/time and subtle edited/restricted markers. Bodies retain basic inline formatting and readable paragraph/list/code spacing. Existing threaded comments have a quiet left rule and indentation capped at 24 points to preserve reading width. Reply and external-link actions are compact, with 40–44 point hit areas; no reaction controls.
@@ -137,6 +136,7 @@ Card action priority: an existing workspace link takes precedence over status el
 Open workspace is shown only while the linked workspace still exists and is not archiving. A removed/archived workspace returns the card to its normal status-based action.
 
 ### Work actions inside issue details
+
 Place the shared compact Play / Open workspace action at the end of the dialog's status/action row. Allow metadata to wrap on narrow screens and retain the 44px action touch target, tooltip and accessible label. Keep branch/workflow choices and errors in separate dialogs. Configure mapping closes the dialog and opens the prefilled settings. The Jira workspace side panel stays informational and has no work action.
 
 Workflow-aware drag and drop is available on desktop. Resolve transitions after a drop; a configured destination can start local work after a confirmed move.
@@ -146,6 +146,7 @@ Move controls: cards have no separate Move to control. Dragging does not highlig
 Each project mapping has an optional Start work on move to column selector populated from actual board columns. An unset selection disables automatic work starts on moves, including for existing mappings; Play behavior is unchanged. Changing the Jira project key clears the selection. Renaming a status does not change its identity. An unavailable saved selection is visibly flagged and can be cleared or replaced. Transition availability for the individual issue is still revalidated before any move.
 
 ### Revised move interaction
+
 All columns accept attempted drops. There is no Move to menu. The card remains in its confirmed position while the move is pending. Resolve workflow transitions after destination selection; show rejection reasons without simulated relocation. A scrollable, compact modal presents transition fields, retained inputs, Jira validation feedback, Cancel, Open in Jira and Move issue. Unsupported field types explicitly direct users to Jira.
 
 The standalone Move to card control and destination menu have been removed. Board moves are initiated by dragging; post-drop transition selection, fields and error handling remain available.
@@ -157,6 +158,7 @@ During dragging, only the hovered column receives a subtle 8% black background t
 Status selector revision: use configured board status IDs with names from already-loaded tickets, falling back to column plus status ID. Do not call the project-status endpoint or require additional scopes. Options are board-wide, not a claim that every status applies to every project; per-issue transitions remain authoritative. Stable successful metadata uses bounded host-memory caching (site 24h, identity 1h, board configuration 10m); Refresh statuses bypasses board configuration cache. Errors, issue data, sprint lists, transitions and writes are not cached.
 
 ### Play action correction
+
 Play only creates/reuses the mapped workspace and agent and sends the optional entry-skill prompt. It never updates Jira or asks for a transition. The automatic Jira update switch and inline transition picker are removed; legacy saved automatic-update preferences have no effect. Explicit drag-and-drop transitions remain separate and may invoke work creation after Jira confirms the configured trigger status.
 
 Start work reuses local branches matching the complete issue key, including prefixed or suffixed issue branches. An existing checked-out worktree is used in place; an unchecked-out branch uses Paseo checkout. Only when no match exists is the issue-named branch created. No random branch suffixes. Multiple matches require explicit selection in a separate modal, with branch and worktree path shown. Never put choosing forms, workflow inputs, extra buttons or error blocks inside ticket cards; preserve their layout.
@@ -237,12 +239,9 @@ Use a compact inset status panel and consistent 40px icon/text controls. During 
 
 Comment layout: keep author, creation/edit timestamps and the external-link icon in one header. Place the icon at the trailing edge, with the shared content-sized, left-aligned compact tooltip. Read-only comments have no action footer. Replies retain a muted vertical guide and indentation capped at two levels to preserve mobile reading width. Comment toolbar and refresh icons use the same tooltip treatment.
 
-
 MCP write opt-in uses a compact Allow Jira changes through MCP row inside the connection-method card, matching the Teamwork Graph row with a bold label, muted description and trailing switch. When enabled on a read grant, the card explains that Reconnect MCP and host-browser sign-in are needed. Saving the switch does not itself launch consent. Enabled controls reuse the existing REST move dialog, comment/reply editor and upload flow in dashboard details and workspace panels; no new forms or errors are inserted into ticket cards.
 
-
 MCP Test connection displays the same inset step-by-step report as REST/TWG, beneath the connection actions. Show passed, failed and skipped stages with the shared icons and read-only footer. Keep the report within the card on desktop and mobile, clear stale reports when the draft board URL changes, and keep explicit sign-in separate from testing saved access.
-
 
 Dashboard search highlights literal, case-insensitive matches in both issue keys and titles. Use the theme’s accent/accentForeground pair with bold nested text, preserving original text, wrapping and accessible card labels. No dedicated search-highlight token is exposed by the current Paseo plugin theme. Clearing search removes all marks; parent text, tags and status are not searched or highlighted.
 

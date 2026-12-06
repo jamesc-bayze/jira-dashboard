@@ -136,11 +136,11 @@ On macOS arm64 with Node 24.16.0, the extracted package completed both manifest 
 
 We then instrumented the temporary installation with mock HTTP responses, a mock TWG executable and mock MCP credential storage. We called the plugin’s read-only connection RPCs on the running host. Each verified a synthetic identity, board, sprint, one assigned issue and independent issue search.
 
-| Connection method | Connection check | Additional coverage |
-| --- | --- | --- |
-| REST API | 8 of 8 steps passed | Owner-only fixture credential file and site lookup |
+| Connection method  | Connection check    | Additional coverage                                          |
+| ------------------ | ------------------- | ------------------------------------------------------------ |
+| REST API           | 8 of 8 steps passed | Owner-only fixture credential file and site lookup           |
 | Teamwork Graph CLI | 7 of 7 steps passed | CLI profile support and reads through the fixture executable |
-| Atlassian MCP | 7 of 7 steps passed | Saved fixture session and read-tool catalogue |
+| Atlassian MCP      | 7 of 7 steps passed | Saved fixture session and read-tool catalogue                |
 
 The UI check preceded instrumentation. The adapter checks used synthetic credentials and exercised neither live OAuth consent nor live Jira writes. The host and fixtures were removed after the test. Installation by name from the public npm registry remains a separate post-publication check.
 
@@ -148,13 +148,13 @@ The UI check preceded instrumentation. The adapter checks used synthetic credent
 
 Verified the current accumulated `codex/mcp-v2-oauth` working tree, including MCP transition destination resolution and the darker drag-hover tint. No commit, version bump, publication or live Jira write was performed.
 
-| Check | Locked Paseo 0.14 SDK | Isolated Paseo 0.15 SDK |
-| --- | --- | --- |
-| Source and UI typechecks | Passed | Passed |
-| Backend tests | 277 passed | 277 passed |
-| Chrome component tests | 109 passed, 13 specs | 109 passed, 13 specs |
-| Source heuristic audit | Passed | Passed |
-| Package contents | 118 files, passed | 118 files, passed |
+| Check                    | Locked Paseo 0.14 SDK | Isolated Paseo 0.15 SDK |
+| ------------------------ | --------------------- | ----------------------- |
+| Source and UI typechecks | Passed                | Passed                  |
+| Backend tests            | 277 passed            | 277 passed              |
+| Chrome component tests   | 109 passed, 13 specs  | 109 passed, 13 specs    |
+| Source heuristic audit   | Passed                | Passed                  |
+| Package contents         | 118 files, passed     | 118 files, passed       |
 
 Gitleaks 8.30.1 scanned all 26 Git commits and current Git candidate files with no remaining findings. Three curl authorization-header matches were literal synthetic upload-parser fixtures; only those exact lines were annotated `gitleaks:allow`, with an explanation. No broad scanner exclusion was added. Current `npm audit` reports zero known vulnerabilities, including development dependencies; this supersedes the earlier dependency finding count for this checkpoint only.
 
@@ -263,7 +263,6 @@ The nine settings/mobile browser tests were rerun successfully, and the 390 px d
 6. Return through a workspace to the dashboard. Check the selected issue and panel state are restored where applicable.
 7. Report phone model, OS, Paseo client/browser, orientation, and the step of any failure. Avoid posting comments, uploading files or triggering work as part of this verification.
 
-
 ## Mocked workflow verification policy
 
 All automated workflows use fictional issues and mocked Jira/Paseo services. Do not connect these tests to Jira Cloud, supply credentials, post to real issues, or launch real agents. Live Jira write tests are not required for release. Physical-phone review is performed separately by the user.
@@ -294,21 +293,25 @@ The existing component suite passed its 111 non-registry tests with private draf
 An additional browser regression fills device storage immediately before submission and proves that no comment POST occurs. Desktop/browser posting requires a durable uncertainty marker; the draft remains available with a recovery message when writing that marker fails. The focused draft suite now has five passing tests.
 
 CI exposed a delayed-identity remount while clicking Refresh comments on a compact REST fixture. Writable comments now wait for identity verification before rendering controls. A gated identity-response regression covers that boundary; the six draft tests and eight comment-layout tests pass together.
+
 ## Saved boards (7 November 2026)
 
 Full `npm run check`, four Node regressions and five Chrome component tests pass. The three transport fixtures cover saving/switching boards, per-board search restoration and a return path; additional cases cover cross-site rejection, failed settings persistence and compact/light layout. Credentials/profile/write consent remain intact in all three configuration tests.
 
 Paseo 0.15.3/macOS arm64 displayed the switcher and management form. A temporary bookmark for the current board was saved, visibly selected, then removed. No live Jira writes or live switch to another board was performed; switching and error paths use mocks.
+
 ## Board keyboard navigation (7 November 2026)
 
 Full `npm run check` passes. Four Chrome component tests cover REST/TWG/MCP with mocked RPCs, navigation through filtered cards, search focus, Enter opening details, typing shortcut characters in a comment editor, and an open sprint menu. The initially read-only TWG/MCP fixtures were corrected to enable their mock comment editors.
 
 Paseo 0.15.3/macOS arm64 loaded the feature. With focus on a board control, J focused an issue title and / focused the search input. Shortcuts are board-local and desktop/web-only; native clients retain normal touch navigation. No live Jira writes.
+
 ## Related issues (7 November 2026)
 
 Four Node regressions verify direction, custom link labels, deduplication, missing/malformed fields and REST/TWG/MCP normalization. Four Chrome component tests exercise the three modes, compact/light rendering, unavailable fields and external navigation failure. Full `npm run check` passes.
 
 Paseo 0.15.3/macOS arm64 loaded the feature and displayed three related issues with their Jira relationship labels and statuses in an issue detail dialog. This was a read-only smoke check; write operations were not performed. Adapter coverage uses mocks. Missing relationship fields produce an explicit incomplete-list message.
+
 ## Next-version quick filters (7 November 2026)
 
 Shared filtering covers labels, priority, type, parent and fix version, with OR within a field and AND across fields. Saved views include literal key/title search, are stored per board in host settings, and are shared by clients of that host. Tests cover missing values after refresh, defaults for existing settings, all three connection modes, restoration after navigation, deletion, compact light-theme layout and save failure.
@@ -331,7 +334,6 @@ Prepared after UI/media PR #39 merged with all four checks green. Package, shrin
 The required checks for the two-release support policy are **Build, tests & package · minimum Paseo**, **SDK compatibility · latest Paseo**, and **Secret scan · source & history**. The baseline uses locked 0.18.0 SDKs and runs release-tool tests, a clean extracted package build, full checks and browser tests. The compatibility job runs full checks and browser tests against exact 0.19.0 SDKs. Older SDK suites are removed because those Paseo lines are no longer supported. Gitleaks scans history and source separately. Keep these version-neutral names synchronized with the npm release verifier and branch rules.
 
 When merging this change, migrate the main branch rules from `Build, tests & package · Paseo 0.14.0` and `SDK compatibility · Paseo 0.15.2` to the two new names above, retaining the secret-scan requirement. Do this alongside the PR merge, after its new checks pass; changing live protection while main still uses the previous workflow would leave mismatched requirements.
-
 
 ## Screenshot refresh — 2026-11-12
 

@@ -26,16 +26,16 @@ A successful search or issue-read command is insufficient to establish replaceme
 
 The assessments here are engineering judgments based on the sources in the following sections.
 
-| Option | Authentication | Infrastructure we operate | Assessment |
-| --- | --- | --- | --- |
-| Current direct REST | Scoped user API token | None | Best-known feature coverage; unresolved public-distribution policy gate |
-| Official MCP v2 | Browser OAuth | Local client; Atlassian hosts service | First candidate; verify schemas, binary transfers and authorization |
-| Official TWG CLI | Browser OAuth managed by CLI | Local executable | Strong second candidate; verify stable command contracts and credential storage |
-| Official ACLI | Browser OAuth available | Local executable | Useful partial route; documented gaps for this dashboard |
-| Direct REST with 3LO | Our distributable OAuth app | Secure secret handling architecture unresolved | Closest API migration, but documented exchange needs client secret |
-| Third-party Jira CLI/local MCP server | Usually existing token or separately configured OAuth | Local executable/server | Different interface does not resolve authentication policy by itself |
-| Forge companion app | Atlassian app permissions plus external-client authentication | App deployed on Atlassian | Possible larger redesign; not strictly local-only |
-| Ask an agent to perform dashboard operations | Agent's configured connector | Agent dependency | Appropriate for skills, unsuitable as the dashboard's primary data layer |
+| Option                                       | Authentication                                                | Infrastructure we operate                      | Assessment                                                                      |
+| -------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------- |
+| Current direct REST                          | Scoped user API token                                         | None                                           | Best-known feature coverage; unresolved public-distribution policy gate         |
+| Official MCP v2                              | Browser OAuth                                                 | Local client; Atlassian hosts service          | First candidate; verify schemas, binary transfers and authorization             |
+| Official TWG CLI                             | Browser OAuth managed by CLI                                  | Local executable                               | Strong second candidate; verify stable command contracts and credential storage |
+| Official ACLI                                | Browser OAuth available                                       | Local executable                               | Useful partial route; documented gaps for this dashboard                        |
+| Direct REST with 3LO                         | Our distributable OAuth app                                   | Secure secret handling architecture unresolved | Closest API migration, but documented exchange needs client secret              |
+| Third-party Jira CLI/local MCP server        | Usually existing token or separately configured OAuth         | Local executable/server                        | Different interface does not resolve authentication policy by itself            |
+| Forge companion app                          | Atlassian app permissions plus external-client authentication | App deployed on Atlassian                      | Possible larger redesign; not strictly local-only                               |
+| Ask an agent to perform dashboard operations | Agent's configured connector                                  | Agent dependency                               | Appropriate for skills, unsuitable as the dashboard's primary data layer        |
 
 ## 1. Official Atlassian MCP v2
 
@@ -43,14 +43,14 @@ Use the current endpoint `https://mcp.atlassian.com/v2/mcp`. Atlassian recommend
 
 Relevant documented tools:
 
-| Dashboard need | Tool candidates |
-| --- | --- |
-| Board columns/status mappings | `getJiraBoardConfig` |
-| Sprint selection/data | `listJiraBoardSprints`, `getJiraBoardSprintData` |
-| Identity and issue lookup | `getJiraCurrentUser`, `getJiraIssue`, `searchJiraIssuesUsingJql` |
-| Workflow operations | `listJiraIssueTransitions`, `transitionJiraIssue` |
-| Comments | `listJiraIssueComments`, `addOrEditJiraIssueComment` |
-| Attachments | `downloadJiraIssueAttachment`, `uploadAttachmentToJiraIssue` |
+| Dashboard need                | Tool candidates                                                  |
+| ----------------------------- | ---------------------------------------------------------------- |
+| Board columns/status mappings | `getJiraBoardConfig`                                             |
+| Sprint selection/data         | `listJiraBoardSprints`, `getJiraBoardSprintData`                 |
+| Identity and issue lookup     | `getJiraCurrentUser`, `getJiraIssue`, `searchJiraIssuesUsingJql` |
+| Workflow operations           | `listJiraIssueTransitions`, `transitionJiraIssue`                |
+| Comments                      | `listJiraIssueComments`, `addOrEditJiraIssueComment`             |
+| Attachments                   | `downloadJiraIssueAttachment`, `uploadAttachmentToJiraIssue`     |
 
 The catalogue includes deferred tool discovery; available tools depend on authorization. A flat catalogue is available through `?tools=all`. Tool names establish candidates, not field-level compatibility. [Supported tools](https://developer.atlassian.com/cloud/rovo-mcp/guides/supported-tools/).
 

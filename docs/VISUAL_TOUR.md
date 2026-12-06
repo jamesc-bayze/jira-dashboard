@@ -2,7 +2,6 @@
 
 All previews use the current charcoal dark theme with blue accents and fictional issues and accounts. They are captured from the plugin's components in a browser; Paseo's surrounding controls can differ. The December 2026 refresh uses the same compact selectors, aligned fields and regular-weight headings across the board, details and settings.
 
-
 ## Your sprint at a glance
 
 Read priorities, parent issues, release tags and workspace activity without leaving the board. Start work from an issue or return to its existing workspace.
@@ -76,7 +75,6 @@ When several Jira transitions lead to the target column, a full-width panel offe
 Drag an issue with an existing workspace into its next column without choosing a project or restarting work. The card moves immediately while Jira processes it. A rejected move restores its previous position; required Jira fields or multiple transitions still prompt.
 
 ![A fictional issue already in its new column while Jira processes the move](../assets/move-pending.png)
-
 
 ## Connection diagnostics
 

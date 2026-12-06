@@ -4,6 +4,7 @@ IMPORTANT: When working on items in this checklist, you MUST check off each item
 Do not wait until the end — check off each item immediately after finishing it.
 This file is the source of truth for tracking progress.
 -->
+
 # Jira Sprint Workspace first-release checklist
 
 Baseline reviewed 2026-11-03: 83 Node tests, 33 Chrome component/capture tests, and both type checks passed; 118 Git candidate files audited; 68 package files checked. Checked means the stated task is complete; partial coverage stays unchecked. Initial Git commit and public release are separate milestones. Do not publish, select a license, or bump the version without the user's direction.
@@ -287,7 +288,6 @@ The live observations used existing private issues but no private screenshots we
 
 All further automated workflow verification uses synthetic data and mocked Jira/Paseo services. No real Jira data, Cloud connection, posted comments, uploads, status changes or agent runs. Historical read-only observations above remain historical evidence only. The user completed the mobile review with no issues reported.
 
-
 ## Final public-release preparation
 
 - [x] Reverify all documented endpoint scopes against official public OpenAPI documents.
@@ -314,6 +314,7 @@ All further automated workflow verification uses synthetic data and mocked Jira/
 
 - [x] Compare public documentation for REST, official MCP v2, TWG CLI, ACLI, third-party wrappers and Forge in `docs/JIRA_CONNECTIVITY_OPTIONS.md`. No credentials read or Jira tenant calls made.
 - [ ] Evaluate MCP v2 and TWG OAuth against the complete dashboard contract using synthetic fixtures; verify supported schemas, credential storage and distribution terms for the OAuth methods. The 1.0.0 scope decision retains REST alongside both OAuth options.
+
 ## TWG CLI alternative — read-only preview (2026-11-04)
 
 - [x] Verify TWG 1.4.2 command contracts and authorized read-only desktop OAuth/board observations; see `docs/TWG_IMPLEMENTATION.md`.

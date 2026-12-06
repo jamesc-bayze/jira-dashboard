@@ -18,17 +18,17 @@ CLI shapes, not universal compatibility with future versions. Subsequent recover
 Start work and merge-readiness tests use mocks; no live Jira writes or real agent
 runs are required.
 
-| Purpose | Fixed CLI command | Decoding |
-| --- | --- | --- |
-| Profile support | `--help` | Require advertised `--profile` before authenticated requests |
-| Current identity | `user get me` | Accept verified direct or nested user layout; expose display name only |
-| Columns/status IDs | `jira board scope query --id` | v2 envelope and matching board ID |
-| Sprints | `jira board sprints query --board-id` | Active/future, offset pagination |
-| Assigned issues | `jira sprint workitems query --sprint-id` | Explicit fields and `assignee = currentUser()` |
-| Independent issue | `jira workitem get KEY --strict --fields …` | Exactly one matching key, reject partial acquisition |
-| Comments | `jira workitem comment query --issue-id` | Cursor pagination, newest creation/edit first |
-| Attachments | `jira workitem attachment query --issue-id` | Validated metadata |
-| Attachment bytes | `jira workitem attachment download --attachment-id --output-path` | Plugin-controlled private temporary destination |
+| Purpose            | Fixed CLI command                                                 | Decoding                                                               |
+| ------------------ | ----------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Profile support    | `--help`                                                          | Require advertised `--profile` before authenticated requests           |
+| Current identity   | `user get me`                                                     | Accept verified direct or nested user layout; expose display name only |
+| Columns/status IDs | `jira board scope query --id`                                     | v2 envelope and matching board ID                                      |
+| Sprints            | `jira board sprints query --board-id`                             | Active/future, offset pagination                                       |
+| Assigned issues    | `jira sprint workitems query --sprint-id`                         | Explicit fields and `assignee = currentUser()`                         |
+| Independent issue  | `jira workitem get KEY --strict --fields …`                       | Exactly one matching key, reject partial acquisition                   |
+| Comments           | `jira workitem comment query --issue-id`                          | Cursor pagination, newest creation/edit first                          |
+| Attachments        | `jira workitem attachment query --issue-id`                       | Validated metadata                                                     |
+| Attachment bytes   | `jira workitem attachment download --attachment-id --output-path` | Plugin-controlled private temporary destination                        |
 
 Data commands pass site/profile explicitly and request direct JSON with
 `-o json --output-summary none`. No shell interpolation, generic API dispatcher,
@@ -115,11 +115,11 @@ No live Jira requests were used for this work.
   avoids failing every move when the board retains a deleted status ID. The existing
   move dialog and field converters are reused.
 - Submission uses `jira workitem transition --id KEY --transition-id ID
-  --fields-json JSON`. The CLI revalidates transitions and screen fields before
+--fields-json JSON`. The CLI revalidates transitions and screen fields before
   writing. Success requires the matching issue/transition identity and explicit
   `data.success: true`. Only then may the configured destination start local work.
 - Comments use `jira workitem comment create --issue-id KEY --body MARKDOWN
-  --body-format markdown`. Linked replies include a link to the original comment.
+--body-format markdown`. Linked replies include a link to the original comment.
   The original is fetched afresh; internal comments and restrictions without a
   transferable group/role name are refused. CLI group/role flags preserve supported
   restrictions. The existing request-receipt cache prevents duplicate submission.

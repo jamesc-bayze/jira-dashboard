@@ -21,6 +21,7 @@ in Settings to use workflow moves, comment posting/replies and attachment upload
 
    Complete browser consent with the intended work account. The terminal belongs
    on the host even when you use Paseo from a phone or another computer.
+
 3. Open **Jira Sprint Workspace → Settings**, enter the full board URL and select
    **Teamwork Graph CLI**.
 4. Set **TWG executable on host** to `twg`, or preferably its absolute path if the
@@ -38,17 +39,17 @@ as a fallback. One Jira Cloud site is supported per host.
 
 ## What is available
 
-| Feature | Teamwork Graph |
-| --- | --- |
-| Board columns, assigned issues, active/future sprints | Available |
-| Saved sprint choice | Available per board; Auto selects only a single active sprint |
-| Descriptions and Jira fields | Dashboard modal/panel and workspace Jira tab |
-| Comments | Read, with author and creation/edit timestamps |
-| Attachments | List, preview and download; 25 MiB transfer limit |
-| Play / Open workspace | Available under the existing eligibility and mapping rules |
-| Status transitions and drag-and-drop | Available with Jira changes enabled; ambiguous status names require Jira |
-| Add comment / linked reply | Available with Jira changes enabled; visibility must be preservable |
-| Upload attachment | Available with Jira changes enabled; Jira enforces its server limit at upload |
+| Feature                                               | Teamwork Graph                                                                |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Board columns, assigned issues, active/future sprints | Available                                                                     |
+| Saved sprint choice                                   | Available per board; Auto selects only a single active sprint                 |
+| Descriptions and Jira fields                          | Dashboard modal/panel and workspace Jira tab                                  |
+| Comments                                              | Read, with author and creation/edit timestamps                                |
+| Attachments                                           | List, preview and download; 25 MiB transfer limit                             |
+| Play / Open workspace                                 | Available under the existing eligibility and mapping rules                    |
+| Status transitions and drag-and-drop                  | Available with Jira changes enabled; ambiguous status names require Jira      |
+| Add comment / linked reply                            | Available with Jira changes enabled; visibility must be preservable           |
+| Upload attachment                                     | Available with Jira changes enabled; Jira enforces its server limit at upload |
 
 Play creates or reuses a local workspace and agent. When configured, it sends
 `/entry-skill ISSUE-KEY`. The plugin does not transition Jira through Play.

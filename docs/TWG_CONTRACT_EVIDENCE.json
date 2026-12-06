@@ -27,19 +27,12 @@
     },
     {
       "command": "twg jira board get",
-      "options": [
-        "--variables-json",
-        "--id"
-      ],
+      "options": ["--variables-json", "--id"],
       "hasOutputContract": false
     },
     {
       "command": "twg jira board view-settings query",
-      "options": [
-        "--variables-json",
-        "--input-json",
-        "--view-id"
-      ],
+      "options": ["--variables-json", "--input-json", "--view-id"],
       "hasOutputContract": false
     },
     {
@@ -74,9 +67,7 @@
     },
     {
       "command": "twg user get",
-      "options": [
-        "--account-id"
-      ],
+      "options": ["--account-id"],
       "hasOutputContract": true
     }
   ],

@@ -54,15 +54,15 @@ Desktop details use a wide two-column dialog; mobile uses a stacked, scrollable 
 
 Each Jira project key may map to several distinct Paseo projects. Settings groups destinations inside one Jira-project card. Duplicate Jira-key/Paseo-project pairs are rejected. A single destination starts directly; multiple destinations require an explicit project choice before branch discovery or workspace creation. The selected destination supplies its provider, model, mode, entry skill and isolation. Several Jira keys may still map to the same Paseo project. Start work on move resolves only destinations configured for the target column and requires any ambiguous choice before the Jira transition. Existing linked workspaces open directly; saved issue receipts cannot be redirected to another project.
 
-| Setting | Requirement and behavior |
-| --- | --- |
-| Mapping name | Required, user-entered |
-| Jira project key | Required uppercase key |
-| Paseo project | Required selection from existing Paseo projects |
-| Entry skill | Optional; blank opens an idle agent without a prompt |
-| Agent provider | Required explicit selection from available Paseo providers |
-| Model | Optional; options depend on the provider, otherwise use its default |
-| Workspace isolation | Required: new Git worktree or shared project directory |
+| Setting                      | Requirement and behavior                                                                      |
+| ---------------------------- | --------------------------------------------------------------------------------------------- |
+| Mapping name                 | Required, user-entered                                                                        |
+| Jira project key             | Required uppercase key                                                                        |
+| Paseo project                | Required selection from existing Paseo projects                                               |
+| Entry skill                  | Optional; blank opens an idle agent without a prompt                                          |
+| Agent provider               | Required explicit selection from available Paseo providers                                    |
+| Model                        | Optional; options depend on the provider, otherwise use its default                           |
+| Workspace isolation          | Required: new Git worktree or shared project directory                                        |
 | Start work on move to column | Optional trigger after a confirmed explicit workflow move; Play itself never transitions Jira |
 
 Explicit provider and isolation choices are the agreed Paseo 0.14 workaround because the plugin API does not expose saved app creation defaults. Changing provider clears the model override. Unavailable saved provider/model choices are identified; startup validates model availability before creating resources.
@@ -134,7 +134,6 @@ Details are fetched when the panel mounts and cached for one minute in the plugi
 
 Verification for this addition: typecheck and 26 automated tests pass. The Explorer tab, scope-error state and “No Jira issue found.” state were verified in the running desktop app. On 1 November 2026, the replacement token passed board 51 reads (sprint 4180, 17 assigned issues), independent lookup of DEMO-7415 and workflow reads. The running desktop Explorer tab displayed its full description and Jira fields. No Jira changes or real agent starts were made during this verification. These historical checks predate the user’s 3 November phone review; see [Testing](docs/TESTING.md) for its limits.
 
-
 ## Issue comments and linked replies
 
 Comments are available in both the dashboard issue-details modal and the workspace Jira tab. Read through the selected transport with bounded pagination and an explicit Load more action. Preserve `parentId` relationships supplied by Jira, render children under their parents, cap visual indentation on narrow screens, and keep orphaned or cyclic data visible once rather than dropping it. A parent on a later page is labelled unavailable/not loaded until fetched.
@@ -174,9 +173,11 @@ Persisted issue/workspace links are loaded with the board. Linked cards show Ope
 Saved workspace links are checked against Paseo on each board load. Missing or archiving workspaces do not offer Open workspace; the usual Jira status eligibility determines whether Play is shown. Starting again creates a fresh workspace/agent generation rather than reusing stale creation identifiers. Lookup failures are surfaced rather than treated as deleted workspaces.
 
 ### Issue dialog work actions
+
 The dashboard issue details dialog offers the same compact Start work / Open workspace action as its card, beside the status and Open in Jira row. Status eligibility, mapping setup, transition selection and persisted workspace links use the same component. The workspace Jira side panel does not expose these actions.
 
 ### Workflow-aware board moves
+
 Desktop cards support dragging into another board column. There is no separate Move to control. The server queries transitions available to the current user for this specific issue, maps destination status IDs to actual board columns, and checks fresh transition availability again before submission. Same-column transitions are omitted. Multiple transitions into a column require an explicit choice.
 Every explicit move requires write access for the selected transport. Supported required fields are collected in a dialog; unsupported fields require Jira, and Jira enforces workflow validators. A failed or uncertain update never starts work and is not automatically retried. Refresh confirmed Jira state after every attempted move.
 Destinations matching the project mapping’s selected Start work status ID invoke the existing Start work flow after Jira accepts the transition. Validate the project mapping before changing Jira. Workspace/agent reuse and optional skill behavior are unchanged. Other transitions only update Jira. No status-name or category guessing is used for move triggers.
@@ -185,6 +186,7 @@ If workspace creation fails after Jira succeeds, show an explicit partial-succes
 Each project mapping has an optional Start work on move to column selector populated from actual board columns. An unset selection disables automatic work starts on moves, including for existing mappings; Play behavior is unchanged. Changing the Jira project key clears the selection. Renaming a status does not change its identity. An unavailable saved selection is visibly flagged and can be cleared or replaced. Transition availability for the individual issue is still revalidated before any move.
 
 ### Attempt-first move interaction
+
 Users may drop into any board column; no Jira request is made on drag start. After a drop, resolve issue transitions for the destination. If none exists, explain that Jira offers no transition and retain the original card position. Offer a choice when multiple transitions match.
 A compact confirmation dialog renders transition fields from Jira metadata: text, number, parent issue key, enumerated single choice and multiple choice. Unsupported schemas link to Jira. Send edited fields together with the transition, rechecking metadata and allowed choices server-side. Jira remains authoritative for required fields and workflow validators. Surface sanitized validation/recovery messages, retain user-entered values and refresh transition metadata for retry. Never automatically retry writes. Cancel leaves the original status untouched; board placement only changes after confirmed Jira data is refreshed. Start work still runs only after a successful trigger-status transition.
 
@@ -195,6 +197,7 @@ Dropping into the source column is silently ignored before any Jira request, inc
 Status selector revision: use configured board status IDs with names from already-loaded tickets, falling back to column plus status ID. Do not call the project-status endpoint or require additional scopes. Options are board-wide, not a claim that every status applies to every project; per-issue transitions remain authoritative. Stable successful metadata uses bounded host-memory caching (site 24h, identity 1h, board configuration 10m); Refresh statuses bypasses board configuration cache. Errors, issue data, sprint lists, transitions and writes are not cached.
 
 ### Play action correction
+
 Play only creates/reuses the mapped workspace and agent and sends the optional entry-skill prompt. It never updates Jira or asks for a transition. The automatic Jira update switch and inline transition picker are removed; legacy saved automatic-update preferences have no effect. Explicit drag-and-drop transitions remain separate and may invoke work creation after Jira confirms the configured trigger status.
 
 Start work reuses local branches matching the complete issue key, including prefixed or suffixed issue branches. An existing checked-out worktree is used in place; an unchecked-out branch uses Paseo checkout. Only when no match exists is the issue-named branch created. No random branch suffixes. Multiple matches require explicit selection in a separate modal, with branch and worktree path shown. Never put choosing forms, workflow inputs, extra buttons or error blocks inside ticket cards; preserve their layout.

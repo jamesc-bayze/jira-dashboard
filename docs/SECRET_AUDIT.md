@@ -25,7 +25,6 @@ No evidence of a credential in the current source candidates was found. No crede
 
 Initial commit checkpoint: all 107 staged source/documentation/test files passed the repeated scan; no environment files, screenshots or logs were staged. The updated package check passed for 62 files. Both type checks, 83 Node tests and 16 browser tests passed. The credential file and private audit backups remain ignored.
 
-
 ## Release-readiness review, 2026-11-03
 
 Gitleaks 8.30.1 was downloaded from its official GitHub release and verified against the release SHA-256. It scanned all four reachable commits using `--log-opts=--all`, plus an isolated copy of current tracked/untracked Git candidates: no findings. Ignored local credentials, caches and test artifacts were excluded from that copy. Scanner output is fully redacted; no report containing credential values is published.

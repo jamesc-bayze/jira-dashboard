@@ -13,11 +13,11 @@
 
 ## Paseo hosts
 
-| Host | 1.0.0 verification |
-| --- | --- |
+| Host                   | 1.0.0 verification                                                                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | macOS on Apple silicon | Verified on a local Paseo host. Supported host lines are Paseo 0.18.x and 0.19.x; isolated desktop/daemon verification covers 0.18.1 and 0.19.0. |
-| Linux | Automated checks run on Ubuntu. Installation on a running Linux daemon and MCP credential storage through Secret Service remain unverified. |
-| Windows and Intel Macs | Host installation and credential storage remain unverified. |
+| Linux                  | Automated checks run on Ubuntu. Installation on a running Linux daemon and MCP credential storage through Secret Service remain unverified.      |
+| Windows and Intel Macs | Host installation and credential storage remain unverified.                                                                                      |
 
 The mobile review covered a client connected to a Paseo host. See the [verification record](TESTING.md) for details.
 

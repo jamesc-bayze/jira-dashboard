@@ -1,1 +1,1 @@
-export {WebFocusScope as FocusScope} from './web';
+export { WebFocusScope as FocusScope } from './web';
