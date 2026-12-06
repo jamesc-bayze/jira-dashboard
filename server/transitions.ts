@@ -11,7 +11,7 @@ export type TransitionSession = (config:Connection,key:string)=>Promise<Workflow
 export async function discoverTransitions(config:Connection,key:string,sprintId:number,readBoard=fetchBoard,session:TransitionSession=issueSession){
  const board=await readBoard(config,sprintId);
  const issue=board.issues.find(item=>item.key===key);
- if(!issue)throw Error('This issue is no longer assigned to you in this sprint. Refresh the board.');
+ if((board.selectedSprintId!==undefined&&board.selectedSprintId!==sprintId)||!issue)throw Error('This issue is no longer assigned to you in this sprint. Refresh the board.');
  const jira=await session(config,key);
  const options=(await jira.availableTransitions()).flatMap(transition=>{
   const column=board.columns.find(c=>c.statusIds.includes(transition.to.id));
@@ -53,12 +53,12 @@ export function prepareReviewedTransition(scope:OperationScope,input:Selection &
 }
 
 type ReviewedMove=Selection & {key:string;sprintId:number;operationId:string;sourceStatusId:string;review:string};
-export async function applyReviewedTransition(
+export function enqueueReviewedTransition(
  operations:ReturnType<typeof createOperations>,scope:OperationScope,input:ReviewedMove,
- discover:()=>Promise<Discovery>,verify:()=>Promise<unknown>
+ discover:()=>Promise<Discovery>,verify:()=>Promise<unknown>,batchId?:string
 ){
- const receipt=await operations.enqueue(scope,{
-  id:input.operationId,kind:'move',issueKey:input.key,sourceStatusId:input.sourceStatusId,targetStatusId:input.statusId
+ return operations.enqueue(scope,{
+  id:input.operationId,batchId,kind:'move',issueKey:input.key,sourceStatusId:input.sourceStatusId,targetStatusId:input.statusId
  },input,async()=>{
   await verify();
   const fresh=await discover();
@@ -68,6 +68,12 @@ export async function applyReviewedTransition(
   await verify();
   return async()=>{await submit();return {};};
  });
+}
+export async function applyReviewedTransition(
+ operations:ReturnType<typeof createOperations>,scope:OperationScope,input:ReviewedMove,
+ discover:()=>Promise<Discovery>,verify:()=>Promise<unknown>
+){
+ const receipt=await enqueueReviewedTransition(operations,scope,input,discover,verify);
  const operation=await operations.wait(scope,receipt.id);
  return {operation,errorMessage:operations.failure(scope,operation.id)};
 }

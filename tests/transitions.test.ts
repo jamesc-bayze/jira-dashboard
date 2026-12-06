@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {connectionSchema,type Board} from '../shared/contracts';
 import {createOperations} from '../server/operations';
-import {applyReviewedTransition,discoverTransitions,transitionReview} from '../server/transitions';
+import {applyReviewedTransition,enqueueReviewedTransition,discoverTransitions,transitionReview} from '../server/transitions';
 
 const scope={site:'https://example.atlassian.net',accountId:'user',revision:'1'};
 const config=connectionSchema.parse({boardUrl:scope.site+'/boards/1'});
@@ -13,7 +13,7 @@ const target={id:'21',name:'Review',to:{id:'2',name:'Validation ready',statusCat
  fields:{points:{name:'Points',required:true,schema:{type:'number'}}}};
 function fixture(){
  const state={issue:{...issue},transitions:[structuredClone(target)],writes:0,timeout:false};
- const read=()=>discoverTransitions(config,issue.key,1,async()=>({...board,issues:[state.issue]} as Board),async()=>({
+ const read=()=>discoverTransitions(config,state.issue.key,1,async()=>({...board,issues:[state.issue]} as Board),async()=>({
   availableTransitions:async()=>state.transitions,
   transition:async()=>{state.writes++;if(state.timeout)throw Error('timeout after acceptance');}
  }));
@@ -58,5 +58,29 @@ test('same-name transitions preserve distinct destinations and an accepted timeo
   for(let i=0;i<2;i++)assert.equal((await applyReviewedTransition(queue,scope,input,read,async()=>{})).operation.state,'unknown');
   await assert.rejects(applyReviewedTransition(queue,scope,{...input,operationId:randomUUID()},read,async()=>{}),/unfinished/);
   assert.equal(state.writes,1);
+ }finally{await queue.close();}
+});
+
+test('batch moves keep independent receipts when later issues change or delivery is uncertain',async()=>{
+ const batchId=randomUUID(),queue=createOperations({read:async()=>undefined,write:async()=>{}});
+ try{
+  const jobs=await Promise.all(['TEST-1','TEST-2','TEST-3'].map(async(key,index)=>{
+   const {read,state}=fixture();
+   state.issue.key=key;
+   state.transitions[0].id=String(index+10);
+   const preview=await read();
+   const option=preview.options[0],input={key,sprintId:1,operationId:randomUUID(),sourceStatusId:'1',
+    transitionId:option.id,statusId:option.statusId,review:transitionReview(scope,1,preview.issue,option),fields:{points:String(index)}};
+   if(index===1)state.issue.statusId='9';
+   if(index===2)state.timeout=true;
+   const receipt=await enqueueReviewedTransition(queue,scope,input,read,async()=>{},batchId);
+   return {receipt,state};
+  }));
+  const receipts=await Promise.all(jobs.map(job=>queue.wait(scope,job.receipt.id)));
+  assert.deepEqual(receipts.map(r=>r.state),['confirmed','failed','unknown']);
+  assert.ok(receipts.every(r=>r.batchId===batchId));
+  assert.deepEqual(jobs.map(job=>job.state.writes),[1,0,1]);
+  const observed=await queue.reconcile(scope,receipts[2].id,async()=> '2');
+  assert.equal(observed.observation?.statusId,'2');assert.equal(observed.state,'unknown');
  }finally{await queue.close();}
 });

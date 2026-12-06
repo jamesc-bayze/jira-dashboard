@@ -24,8 +24,8 @@ import {twgStart,twgPoll,twgCancel} from './shared/twg';
 import {twgSettings} from './server/twg-settings';
 import {testConnection} from './shared/connection-check';
 import {checkConnection} from './server/connection-check';
-import {projectStatuses,readMoves,moveIssue,previewTransitions,applyTransition} from './shared/moves';
-import {discoverTransitions,applyReviewedTransition,transitionReview,type TransitionSession} from './server/transitions';
+import {projectStatuses,readMoves,moveIssue,previewTransitions,applyTransition,queueBatchMoves} from './shared/moves';
+import {discoverTransitions,enqueueReviewedTransition,applyReviewedTransition,transitionReview,type TransitionSession} from './server/transitions';
 import {availableMoves,performMove,validateMove} from './server/moves';
 import {browserPreviews} from './server/browser-preview';
 import {prepareBrowserPreview,loadBrowserPreview} from './shared/attachments';
@@ -185,6 +185,18 @@ export default function contribute(server:PluginServerContext){
   server.handle(applyTransition,async(input,{paseo})=>{
     const {scope,config}=await operationContext(input.connectionRevision,true);
     return applyReviewedTransition(queue(paseo),scope,input,()=>transitions(config,input.key,input.sprintId),()=>verifyOperation(scope));
+  });
+  server.handle(queueBatchMoves,async({connectionRevision,sprintId,batchId,rows},{paseo})=>{
+    const {scope,config}=await operationContext(connectionRevision,true),ops=queue(paseo);
+    const results=[];
+    for(const row of rows){
+      try{
+        const operation=await enqueueReviewedTransition(ops,scope,{...row,sprintId},
+          ()=>transitions(config,row.key,sprintId),()=>verifyOperation(scope),batchId);
+        results.push({key:row.key,operation});
+      }catch(error){results.push({key:row.key,error:error instanceof Error?error.message:'Could not queue this move.'});}
+    }
+    return results;
   });
   async function moves(config:Parameters<typeof availableMoves>[0],key:string,sprintId:number,items:Parameters<typeof availableMoves>[3],paseo:Parameters<typeof boardWorkspaceLinks>[0]){
     const hasWorkspace=async()=>{

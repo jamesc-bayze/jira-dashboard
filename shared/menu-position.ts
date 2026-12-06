@@ -4,6 +4,6 @@ export function menuPosition(anchor:{x:number;y:number;width:number;height:numbe
  const fitViewport=height==='viewport';
  const useBelow=below>=above||(!fitViewport&&below>=Math.min(height,220));
  const maxHeight=Math.min(fitViewport?Infinity:height,useBelow?below:above);
- const top=useBelow?anchor.y+anchor.height+4:Math.max(gutter,anchor.y-maxHeight-4);
- return {left:Math.max(gutter,Math.min(options?.align==='end'?anchor.x+anchor.width-width:anchor.x,viewport.width-width-gutter)), ...(!useBelow&&fitViewport?{bottom:viewport.height-anchor.y+4}:{top}),width,maxHeight};
+ const vertical=useBelow?{top:anchor.y+anchor.height+4}:{bottom:viewport.height-anchor.y+4};
+ return {left:Math.max(gutter,Math.min(options?.align==='end'?anchor.x+anchor.width-width:anchor.x,viewport.width-width-gutter)), ...vertical,width,maxHeight};
 }

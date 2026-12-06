@@ -29,22 +29,43 @@ for(const transport of ['rest','mcp','twg'] as const){
   cy.wait('@queue');cy.get('@queue.all').should('have.length',1);cy.contains('Track each issue in Jira operations.').should('be.visible');cy.get('@read.all').should('have.length',3);
  });
 }
-it('excludes required fields and unavailable transitions in a mixed workflow',()=>{
- cy.viewport(1280,844);stubRpc();
- cy.intercept('POST','/__rpc/board.read',{...board,issues:[...board.issues,issue('TEST-3')]});
- cy.intercept('POST','/__rpc/issue.transitions.preview',req=>req.reply({sourceStatusId:'1',options:req.body.key==='TEST-3'?[]:[
-  {column:'DONE',id:'5',statusId:'3',name:'Resolve',statusName:'Done',review:'r',fields:[],required:req.body.key==='TEST-2'?['Resolution']:[]}
- ]}));
- mount(<Harness preview/>);control('Bulk actions').click();cy.get('[data-testid="popover-Bulk actions"]').should('not.exist');
- for(const key of ['TEST-1','TEST-2','TEST-3'])checkbox(key).click();
- control('Bulk actions').click();
- cy.get('[role="tab"][aria-label="Edit fields"]').should('have.attr','aria-selected','true');
- control('Edit fields').focus();cy.realPress('ArrowRight');
- control('Move to column').should('have.focus').and('have.attr','aria-selected','true');
- cy.get('[aria-label^="Destination column:"]').click();control('DONE').click();control('Preview changes').click();
- cy.contains('Required: Resolution').should('be.visible');cy.contains('No available transition').should('be.visible');
- control('Confirm review (1)').click();cy.contains('Review confirmed for 1 issue.').should('be.visible');
-});
+for(const transport of ['rest','mcp','twg'] as const){
+ it(transport+' submits only the reviewed transitions and values for included issues',()=>{
+  cy.viewport(transport==='mcp'?390:1280,900);stubRpc();
+  const issues=Array.from({length:4},(_,i)=>issue('TEST-'+(i+1)));
+  cy.intercept('POST','/__rpc/board.read',{...board,issues});
+  const base={column:'IN PROGRESS',id:'5',statusId:'2',name:'Start',statusName:'Developing',review:'a'.repeat(64),fields:[],required:[]};
+  const resolve={...base,id:'9',statusId:'3',name:'Accept',statusName:'Ready for QA',review:'b'.repeat(64),
+   fields:[{id:'resolution',name:'Resolution',required:true,kind:'choice',choices:[{value:'fix',label:'Fixed',payload:{id:'fix'}}]}],required:['Resolution']};
+  let changed=false;
+  cy.intercept('POST','/__rpc/issue.transitions.preview',req=>req.reply({sourceStatusId:'1',
+   options:req.body.key==='TEST-2'?[base,resolve]:req.body.key==='TEST-3'?[]:[{...base,review:changed?'c'.repeat(64):base.review}]}));
+  cy.intercept('POST','/__rpc/issue.transitions.queue-batch',req=>{
+   const {rows,batchId}=req.body;
+   expect(rows.map((r:{key:string;transitionId:string;statusId:string;fields:unknown})=>[r.key,r.transitionId,r.statusId,r.fields]))
+    .to.deep.equal([['TEST-1','5','2',{}],['TEST-2','9','3',{resolution:'fix'}]]);
+   req.reply({body:rows.map((r:{key:string;operationId:string})=>({key:r.key,operation:{id:r.operationId,issueKey:r.key,kind:'move',batchId,state:r.key==='TEST-1'?'confirmed':'failed',createdAt:1,updatedAt:2}}))});
+  }).as('queueMoves');
+  mount(<Harness transport={transport} twgWrites mcpWrites preview/>);
+  control('Bulk actions').click();
+  for(const item of issues)checkbox(item.key).click();
+  control('Bulk actions').click();control('Edit fields').focus();cy.realPress('ArrowRight');
+  control('Move to column').should('have.attr','aria-selected','true');
+  cy.get('[aria-label^="Destination column:"]').click();control('IN PROGRESS').click();control('Preview changes').click();
+  cy.contains('No available transition').should('be.visible');
+  cy.get('[role="radiogroup"][aria-label="Transition for TEST-2"]').scrollIntoView().within(()=>{
+   control('Accept → Ready for QA').should('be.visible').click();
+  });
+  cy.contains('Required: Resolution').should('be.visible');
+  control('Resolution: Not selected').click();cy.contains('Fixed').click();
+  control('Include TEST-4').click();cy.contains('2 ready · 2 excluded').should('be.visible');
+  cy.then(()=>{changed=true;});control('Move 2 issues').click();cy.contains('The preview changed.').should('be.visible');
+  cy.get('@queueMoves.all').should('have.length',0);
+  control('Move 2 issues').click();cy.wait('@queueMoves');
+  cy.contains('Track each issue in Jira operations.').should('be.visible');
+  cy.get('[data-testid="popover-Bulk actions"]').within(()=>{cy.contains('Confirmed');cy.contains('Failed');});
+ });
+}
 it('limits selection to 20 and excludes a removed issue after refresh',()=>{
  cy.viewport(1280,844);stubRpc();let issues=Array.from({length:21},(_,i)=>issue('TEST-'+(i+1)));
  cy.intercept('POST','/__rpc/board.read',req=>req.reply({...board,issues})).as('board');
@@ -128,4 +149,20 @@ it('keeps checked tickets when Bulk actions is dismissed so more can be selected
  control('Bulk actions').click();control('Clear selection').click();
  cy.get('[role="checkbox"][aria-checked="true"]').should('not.exist');
  checkbox('TEST-1').should('be.visible');
+});
+
+it('keeps the last ticket’s workflow choices inside a scrolled compact review',()=>{
+ cy.viewport(390,640);stubRpc();
+ const issues=Array.from({length:8},(_,i)=>issue('TEST-'+(i+1),'Ticket '+(i+1)));
+ cy.intercept('POST','/__rpc/board.read',{...board,issues});
+ const option={column:'DONE',id:'5',statusId:'3',name:'Resolve',statusName:'Done',review:'a'.repeat(64),fields:[],required:[]};
+ cy.intercept('POST','/__rpc/issue.transitions.preview',{sourceStatusId:'1',options:[option,{...option,id:'6',name:'Close',review:'b'.repeat(64)}]});
+ mount(<Harness preview/>);control('Bulk actions').click();
+ for(const item of issues)checkbox(item.key).scrollIntoView().click();
+ control('Bulk actions').click();control('Move to column').click();
+ cy.get('[aria-label^="Destination column:"]').click();control('DONE').click();control('Preview changes').click();
+ cy.contains('8 need input');const group='[role="radiogroup"][aria-label="Transition for TEST-8"]';
+ cy.get(group).scrollIntoView().within(()=>control('Close → Done').click());
+ cy.get(group).within(()=>control('Close → Done').should('have.attr','aria-checked','true'));
+ control('Move 1 issue').scrollIntoView().should('be.visible');
 });

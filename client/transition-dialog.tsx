@@ -35,8 +35,14 @@ function ChoiceField({field,value,onChange,theme,disabled}:{field:TransitionFiel
   </View>
  </OverlayMenu>;
 }
+export function TransitionInputs({theme,fields,values,busy,onChange}:Pick<Props,'theme'|'fields'|'values'|'busy'|'onChange'>){
+ const height=useControlHeight(),c=theme.colors;
+ return <>{fields.map(field=><View key={field.id} style={{gap:8}}><Text style={{fontSize:13,fontWeight:'500',color:c.foreground}}>{field.name}{field.required?<Text style={{color:c.foregroundMuted}}> *</Text>:null}</Text>
+      {field.kind==='choice'||field.kind==='multi'?<ChoiceField field={field} value={values[field.id]??''} onChange={value=>onChange(field.id,value)} theme={theme} disabled={busy}/>:<TextInput accessibilityLabel={field.name} editable={!busy} value={values[field.id]??''} onChangeText={value=>onChange(field.id,value)} keyboardType={field.kind==='number'?'decimal-pad':'default'} placeholder={field.kind==='parent'?'PROJECT-123':'Enter '+field.name.toLowerCase()} placeholderTextColor={c.foregroundMuted} style={fieldStyle(theme,height)}/>}
+     </View>)}</>;
+}
 export function TransitionDialog({destinations,projectId,onProjectChange,theme,issueKey,site,column,development,fields,values,message,busy,onChange,onClose,onConfirm}:Props){
- const reduced=useReducedMotion(),height=useControlHeight();const c=theme.colors,compact=useWindowDimensions().width<600;
+ const reduced=useReducedMotion();const c=theme.colors,compact=useWindowDimensions().width<600;
  const needsProject=!!destinations&&destinations.length>1&&!destinations.some(d=>d.projectId===projectId);
  const unsupported=fields.filter(field=>field.kind==='unsupported'),editable=fields.filter(field=>field.kind!=='unsupported');
  return <Modal visible transparent animationType={reduced?'none':'fade'} onRequestClose={()=>{if(!busy)onClose();}}><FocusScope theme={theme}>
@@ -53,9 +59,7 @@ export function TransitionDialog({destinations,projectId,onProjectChange,theme,i
      {message?<View accessibilityRole="alert" style={{padding:12,borderRadius:radii.control,backgroundColor:c.surface2}}><Text style={{color:c.statusDanger,fontSize:13,lineHeight:20}}>{message.replace(/^Error: |^Request failed: /,'').replace(/\s+requestType=.*$/,'')}</Text></View>:null}
      {unsupported.length?<View style={{padding:12,borderRadius:radii.control,backgroundColor:c.surface2,flexDirection:'row',gap:10}}><Icon name="Info" size={18} color={c.foregroundMuted}/><View style={{flex:1,gap:4}}><Text style={{color:c.foreground,fontSize:13,fontWeight:'400'}}>Complete in Jira</Text><Text style={{color:c.foregroundMuted,fontSize:13,lineHeight:20}}>{unsupported.map(field=>field.name).join(', ')} {unsupported.length===1?'is':'are'} not editable here. If Jira requires a value, use the link above to complete the move there.</Text></View></View>:null}
      {destinations&&destinations.length>1?<ProjectChoices choices={destinations} value={projectId} onChange={onProjectChange!} theme={theme} disabled={busy}/>:null}
-     {editable.map(field=><View key={field.id} style={{gap:8}}><Text style={{fontSize:13,fontWeight:'500',color:c.foreground}}>{field.name}{field.required?<Text style={{color:c.foregroundMuted}}> *</Text>:null}</Text>
-      {field.kind==='choice'||field.kind==='multi'?<ChoiceField field={field} value={values[field.id]??''} onChange={value=>onChange(field.id,value)} theme={theme} disabled={busy}/>:<TextInput accessibilityLabel={field.name} editable={!busy} value={values[field.id]??''} onChangeText={value=>onChange(field.id,value)} keyboardType={field.kind==='number'?'decimal-pad':'default'} placeholder={field.kind==='parent'?'PROJECT-123':'Enter '+field.name.toLowerCase()} placeholderTextColor={c.foregroundMuted} style={fieldStyle(theme,height)}/>}
-     </View>)}
+     <TransitionInputs theme={theme} fields={editable} values={values} busy={busy} onChange={onChange}/>
      <Text style={{color:c.foregroundMuted,fontSize:12,lineHeight:18}}>{development?'Confirm to update Jira and start work in Paseo.':'Confirm to update the issue’s status in Jira.'}</Text>
     </ScrollView>
     <View style={{paddingHorizontal:compact?16:24,paddingVertical:16,borderTopWidth:1,borderColor:c.border,flexDirection:'row',alignItems:'center',justifyContent:'flex-end',gap:12}}>

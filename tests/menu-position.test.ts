@@ -6,7 +6,7 @@ test('overlay aligns below the trigger without changing page layout',()=>{
 });
 test('overlay flips above near the bottom and stays within mobile viewport',()=>{
  const position=menuPosition({x:220,y:550,width:260,height:48},{width:360,height:640},260);
- assert.deepEqual(position,{left:88,top:286,width:260,maxHeight:260});
+ assert.deepEqual(position,{left:88,bottom:94,width:260,maxHeight:260});
  const compact=menuPosition({x:0,y:50,width:500,height:44},{width:320,height:300},260);
  assert.equal(compact.width,296);assert.equal(compact.left,12);
  assert.ok(compact.top!+compact.maxHeight<=288);
