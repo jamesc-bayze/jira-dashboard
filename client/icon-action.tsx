@@ -58,6 +58,7 @@ export function IconAction({
       <Pressable
         ref={button}
         disabled={disabled}
+        aria-expanded={expanded}
         accessibilityState={{ disabled, expanded }}
         accessibilityRole={role}
         accessibilityLabel={label}

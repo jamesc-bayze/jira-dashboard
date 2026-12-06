@@ -13,6 +13,7 @@ export type WorklogEntry = z.infer<typeof worklogEntry>;
 export const worklogRow = z.object({
   id: z.string(),
   author: z.string(),
+  accountId: z.string().optional(),
   started: z.string(),
   seconds: z.number(),
   comment: z.string(),

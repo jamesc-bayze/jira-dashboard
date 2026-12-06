@@ -214,3 +214,11 @@ See the [credential-handling audit](CREDENTIAL_SECURITY.md) for enforced file ch
 Open **Worklogs** in issue details to view the entries Jira makes visible to your account. Choose **Log time** to enter minutes and review the issue, account, start time, UTC offset and remaining estimate before submitting. New entries use default issue visibility. If delivery is uncertain, open **Jira operations** and check the existing entry before logging time again.
 
 For scoped REST tokens, check the granular scopes for **Get issue worklogs** and **Add worklog**, including worklog property access for delivery reconciliation. The Jira project must allow time tracking and grant **Work on issues** to record time. [Jira worklog permissions and scopes](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-worklogs/)
+
+### Local work timer
+
+In an issue's **Worklogs**, choose **Start timer**. Pause and resume as needed, or choose **Stop and review** to create a local draft. You can navigate away while timing. Only one timer runs on this client at a time. Other devices track their own timers.
+
+Review the recorded intervals, correct the duration in whole minutes, and add an optional comment. If the intervals span midnight, **Split by recorded date** prepares a separate entry for each date. Review and submit each entry individually. **Log time in Jira** is the only step that sends time to Jira.
+
+After an interruption or a clock change, the timer pauses at its last observed time. Check the intervals before resuming. Desktop and browser clients keep drafts on this device. A **Session only** message indicates that local storage is unavailable. Use **Discard timer** to clear an unsent draft. For an uncertain submission, check **Jira operations** before resolving the entry.
