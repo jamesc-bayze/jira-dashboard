@@ -8,7 +8,7 @@ import {useState} from 'react';
 import type {SettingsTheme} from './settings-ui';
 
 // Portaled overlay: never participates in the page's layout or gets clipped by a ScrollView.
-export function OverlayMenu({open,onOpenChange,theme,trigger,children,maxHeight=260,preferredWidth,align='start',title}:{open:boolean;onOpenChange:(open:boolean)=>void;theme:SettingsTheme;trigger:(toggle:()=>void)=>ReactNode;children:ReactNode;maxHeight?:number;preferredWidth?:number;align?:'start'|'end';title?:string}){
+export function OverlayMenu({open,onOpenChange,theme,trigger,children,maxHeight=260,preferredWidth,align='start',title}:{open:boolean;onOpenChange:(open:boolean)=>void;theme:SettingsTheme;trigger:(toggle:()=>void)=>ReactNode;children:ReactNode;maxHeight?:number|'viewport';preferredWidth?:number;align?:'start'|'end';title?:string}){
  const webRoot=Platform.OS==='web'?{dataSet:{jiraOverlayRoot:'true'}}:{};
  const anchor=useRef<View>(null),viewport=useWindowDimensions();
  const [rect,setRect]=useState({x:12,y:12,width:240,height:44});

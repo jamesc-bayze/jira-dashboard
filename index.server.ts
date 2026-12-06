@@ -1,5 +1,5 @@
-import {readEditFields,findAssignees,saveEditFields} from './shared/field-edits';
-import {inspectFields,prepareFieldEdit} from './server/field-edits';
+import {readEditFields,findAssignees,saveEditFields,queueBatchFields,normalizeValue,type FieldChange} from './shared/field-edits';
+import {inspectFields,prepareFieldEdit,fieldReview} from './server/field-edits';
 import {restFieldEditor} from './server/rest-field-edits';
 import {draftIdentity} from './server/draft-identity';
 import {randomUUID} from 'node:crypto';
@@ -98,16 +98,36 @@ export default function contribute(server:PluginServerContext){
       return adapter.users?adapter.users(query):[];
     });
   });
-  server.handle(saveEditFields,async(input,{paseo})=>{
-    const {scope}=await operationContext(input.revision,true),ops=queue(paseo);
-    const receipt=await ops.enqueue(scope,{id:input.operationId,kind:'fields',issueKey:input.key},input,async()=>{
-      const adapter=await editor(await verifyOperation(scope),input.key);
-      const submit=await prepareFieldEdit(adapter,scope,input.key,input.changes);
+  function enqueueFields(ops:ReturnType<typeof createOperations>,scope:OperationScope,key:string,id:string,changes:FieldChange[],batch?:{batchId:string;sprintId:number;boardId:number}){
+    const batchId=batch?.batchId,change=changes[0];
+    const fieldTarget=batchId?{id:change.id,review:fieldReview(scope,key,change.id,normalizeValue(change.id,change.value))}:undefined;
+    return ops.enqueue(scope,{id,kind:'fields',issueKey:key,batchId,fieldTarget},batch?{key,changes,...batch}:{key,revision:scope.revision,operationId:id,changes},async()=>{
+      const config=await verifyOperation(scope);
+      if(batch){
+        const readBoard=config.transport==='mcp'?mcpBoard:config.transport==='twg'?twgDashboard.fetchBoard:fetchBoard;
+        const board=await readBoard(config,batch.sprintId);
+        if(board.boardId!==batch.boardId||board.selectedSprintId!==batch.sprintId||!board.issues.some(issue=>issue.key===key))throw Error('Issue left the selected board or sprint. Preview again.');
+      }
+      const adapter=await editor(config,key);
+      const submit=await prepareFieldEdit(adapter,scope,key,changes);
       await verifyOperation(scope);
       return async()=>{await submit();return {};};
     });
+  }
+  server.handle(saveEditFields,async(input,{paseo})=>{
+    const {scope}=await operationContext(input.revision,true),ops=queue(paseo);
+    const receipt=await enqueueFields(ops,scope,input.key,input.operationId,input.changes);
     const operation=await ops.wait(scope,receipt.id);
     return {operation,errorMessage:ops.failure(scope,operation.id)};
+  });
+  server.handle(queueBatchFields,async({revision,rows,...batch},{paseo})=>{
+    const {scope}=await operationContext(revision,true),ops=queue(paseo);
+    const results=[];
+    for(const {key,operationId,change} of rows){
+      try{results.push({key,operation:await enqueueFields(ops,scope,key,operationId,[change],batch)});}
+      catch(error){results.push({key,error:error instanceof Error?error.message:'Could not queue this issue.'});}
+    }
+    return results;
   });
   server.handle(readOperations,async({revision},{paseo})=>queue(paseo).list((await operationContext(revision)).scope));
   server.handle(cancelOperation,async({revision,id},{paseo})=>{const receipt=await queue(paseo).cancel((await operationContext(revision,true)).scope,id);if(receipt.kind==='attachment'&&receipt.state==='cancelled'){uploads.cancel(id);uploadScopes.delete(id);}return receipt;});
@@ -120,6 +140,9 @@ export default function contribute(server:PluginServerContext){
       if(config.transport==='mcp'){const value=await readMcpIssue(await mcp.ensureConnection({hostId:config.mcpHostId,site:scope.site}),scope.site,key);if(!value)throw Error('Issue is not visible. Check it in Jira.');return value.issue.statusId;}
       if(config.transport==='twg'){const value=await twgDashboard.issue(config,key);if(!value)throw Error('Issue is not visible. Check it in Jira.');return value.issue.statusId;}
       return (await issueSession(config,key)).status();
+    },async(key,id,originalScope)=>{
+      const snapshot=await inspectFields(await editor(config,key),originalScope,key);
+      return snapshot.fields.find(field=>field.id===id)?.review;
     });
   });
   async function context(key:string,sprintId:number,projectId?:string){

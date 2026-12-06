@@ -9,7 +9,7 @@ export const operationReceipt=z.object({
  state:operationState,createdAt:z.number(),updatedAt:z.number(),
  sourceStatusId:z.string().optional(),targetStatusId:z.string().optional(),
  code:z.enum(['rejected','preflight','connection-changed','auth','rate-limit','delivery','restarted','storage','work-not-started']).optional(),
- resultId:z.string().optional(),reviewedAt:z.number().optional(),
+ resultId:z.string().optional(),fieldMatch:z.boolean().optional(),reviewedAt:z.number().optional(),
  observation:z.object({statusId:z.string(),at:z.number()}).optional(),boardObservedAt:z.number().optional(),
 });
 export const operationPause=z.object({reason:z.enum(['auth','rate-limit']),until:z.number().optional()});
@@ -30,6 +30,8 @@ export const unresolvedOperation=(r:OperationReceipt)=>pendingOperation(r)||r.st
 export function operationLabel(r:OperationReceipt){return ({queued:'Saving · queued',submitted:'Saving',confirmed:'Confirmed',failed:'Failed',unknown:r.reviewedAt?'Reviewed · outcome unknown':'Outcome unknown',cancelled:'Cancelled'})[r.state];}
 export function operationMessage(r:OperationReceipt){
  if(r.code==='work-not-started')return 'Jira status changed, but work could not start. Check the workspace before using Start work.';
+ if(r.state==='unknown'&&r.fieldMatch!==undefined)return r.fieldMatch?'Reviewed value observed in Jira. The request outcome is still unknown.':'Current Jira value differs from the reviewed change. Check the issue before retrying.';
+ if(r.state==='failed'&&r.code==='preflight'&&r.batchId)return 'Could not verify the reviewed edit. Preview this issue again.';
  if(r.state==='unknown')return r.observation&&r.observation.statusId===r.targetStatusId?'Target state observed in Jira. This does not prove that this request succeeded.':r.observation?'Current Jira status read. Check the issue before allowing another attempt.':'Delivery could not be confirmed. Check Jira before allowing another attempt.';
  if(r.code==='auth')return 'Check the connection and permissions. Unsent changes are paused.';
  if(r.code==='rate-limit')return 'Jira rate limited this connection. Unsent changes are paused.';

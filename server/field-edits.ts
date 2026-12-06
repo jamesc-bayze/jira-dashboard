@@ -14,6 +14,9 @@ export interface EditAdapter{
  users?:(query:string,accountId?:string)=>Promise<FieldChoice[]>;
  save(fields:Record<string,unknown>):Promise<void>;
 }
+export function fieldReview(scope:OperationScope,key:string,id:string,value:string){
+ return createHash('sha256').update(JSON.stringify([scope.site,scope.accountId,scope.revision,key,id,value])).digest('hex');
+}
 export async function inspectFields(adapter:EditAdapter,scope:OperationScope,key:string){
  const {values,metadata}=await adapter.read();
  const fields:EditField[]=[];
@@ -35,7 +38,7 @@ export async function inspectFields(adapter:EditAdapter,scope:OperationScope,key
    value=id==='labels'?normalizeValue(id,z.array(z.string()).parse(values[id]).join(' ')):z.string().nullable().parse(values[id])??'';
    display=value;
   }
-  const review=createHash('sha256').update(JSON.stringify([scope.site,scope.accountId,scope.revision,key,id,value])).digest('hex');
+  const review=fieldReview(scope,key,id,value);
   fields.push({id,value,display,choices,required:definition.required,review});
  }
  return {fields,note};

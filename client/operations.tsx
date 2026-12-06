@@ -58,7 +58,7 @@ function OperationRecovery({receipt,theme}:{receipt:OperationReceipt;theme:Setti
   <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>
    {receipt.state==='queued'?<Action dense theme={theme} icon="X" label="Cancel unsent" disabled={busy} onPress={()=>void run(()=>ops.cancel(receipt.id))}/>:null}
    {receipt.state==='unknown'&&!receipt.reviewedAt?<>
-    {receipt.kind==='move'?<Action dense theme={theme} icon="RefreshCw" label="Check Jira status" disabled={busy} onPress={()=>void run(()=>ops.reconcile(receipt.id))}/>:null}
+    {(receipt.kind==='move'||receipt.kind==='fields'&&receipt.batchId)?<Action dense theme={theme} icon="RefreshCw" label={receipt.kind==='move'?'Check Jira status':'Check Jira field'} disabled={busy} onPress={()=>void run(()=>ops.reconcile(receipt.id))}/>:null}
     <Action dense theme={theme} icon="CheckCheck" label="I've checked Jira…" disabled={busy} onPress={()=>setReviewing(!reviewing)}/>
    </>:null}
   </View>

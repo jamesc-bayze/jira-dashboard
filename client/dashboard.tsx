@@ -7,7 +7,7 @@ import {OperationsProvider,OperationsMenu,useOperations} from './operations';
 import {radii,columnGeometry} from './radii';
 import {MobileColumns} from './mobile-columns';
 import {useDisplayPreferences} from './display-preferences';
-import {issueNavigation} from '../shared/issue-navigation';
+import {issueNavigation,issuesInBoardOrder} from '../shared/issue-navigation';
 import {useWorkspaceActivity} from './workspace-activity';
 import {activityKey} from '../shared/workspace-activity';
 import {SavedBoards} from './saved-boards';
@@ -187,14 +187,26 @@ function DashboardBody({host,theme,layout,navigation}:PluginScreenProps){
   })}:undefined;
   const batchScope=JSON.stringify([moveScope,data?.site,data?.boardId,data?.selectedSprintId,data?.user.displayName,operations.feed.scopeKey]);
   const [bulkMenu,setBulkMenu]=useState(false);
-  const [batch,setBatch]=useState<{scope:string;keys:string[]}>();
+  const [batch,setBatch]=useState<{scope:string;keys:string[];anchor?:string;rangeBase?:string[]}>();
   const selection=batch?.scope===batchScope?batch:undefined;
   useEffect(()=>{setBulkMenu(false);setBatch(previous=>previous?.scope===batchScope?previous:undefined);},[batchScope]);
-  function toggleBatchIssue(key:string){
+  function toggleBatchIssue(key:string,extend:boolean){
     setBatch(previous=>{
       if(!previous||previous.scope!==batchScope)return previous;
+      if(extend&&previous.anchor){
+        const shown=layout.compact?columns.slice(selectedColumn,selectedColumn+1):columns;
+        const order=issuesInBoardOrder(filtered,shown).map(issue=>issue.key);
+        const start=order.indexOf(previous.anchor),end=order.indexOf(key);
+        if(start>=0&&end>=0){
+          const range=order.slice(Math.min(start,end),Math.max(start,end)+1);
+          if(end<start)range.reverse();
+          const rangeBase=previous.rangeBase??previous.keys;
+          const keys=[...new Set([...rangeBase,...range])].slice(0,batchLimit);
+          return {...previous,keys,rangeBase};
+        }
+      }
       const keys=previous.keys.includes(key)?previous.keys.filter(item=>item!==key):previous.keys.length<batchLimit?[...previous.keys,key]:previous.keys;
-      return {...previous,keys};
+      return {scope:batchScope,keys,anchor:key};
     });
   }
   const [emptyPanelBoard,setEmptyPanelBoard]=useState<string>();
@@ -244,13 +256,13 @@ function DashboardBody({host,theme,layout,navigation}:PluginScreenProps){
         </View>
       {filterActions}
       {data?<OperationsMenu theme={theme} site={data.site}/>:null}
-      {data?.selectedSprintId?<OverlayMenu title="Bulk actions" theme={theme} align="end" preferredWidth={420} maxHeight={520} open={bulkMenu} onOpenChange={open=>{setBulkMenu(open);if(!open)setBatch(undefined);}} trigger={toggle=><IconAction dense theme={theme} icon="SquareDashedMousePointer" label="Bulk actions" expanded={bulkMenu} badge={selection?.keys.length} tooltip={selection?.keys.length?'Bulk actions':selection?'Exit selection mode':'Select issues for bulk actions'} onPress={()=>{
+      {data?.selectedSprintId?<OverlayMenu title="Bulk actions" theme={theme} align="end" preferredWidth={420} maxHeight="viewport" open={bulkMenu} onOpenChange={setBulkMenu} trigger={toggle=><IconAction dense theme={theme} icon="SquareDashedMousePointer" label="Bulk actions" expanded={bulkMenu} badge={selection?.keys.length} tooltip={selection?.keys.length?'Bulk actions':selection?'Exit selection mode':'Select issues for bulk actions'} onPress={()=>{
         if(selection?.keys.length)toggle();
         else setBatch(selection?undefined:{scope:batchScope,keys:[]});
       }}/>}>
         {selection?<><View style={{flexDirection:'row',alignItems:'center',gap:8}}>
-          <Text accessibilityLiveRegion="polite" style={{...muted,fontSize:12,flex:1}}>{selection.keys.length} of {batchLimit} selected{hiddenCount?' · '+hiddenCount+' outside current results':''} · Read-only preview</Text>
-          <IconAction dense theme={theme} icon="ListX" label="Clear selection" disabled={!selection.keys.length} onPress={()=>{setBulkMenu(false);setBatch({...selection,keys:[]});}}/>
+          <Text accessibilityLiveRegion="polite" style={{...muted,fontSize:12,flex:1}}>{selection.keys.length} of {batchLimit} selected{hiddenCount?' · '+hiddenCount+' outside current results':''}</Text>
+          <IconAction dense theme={theme} icon="ListX" label="Clear selection" disabled={!selection.keys.length} onPress={()=>{setBulkMenu(false);setBatch({scope:batchScope,keys:[]});}}/>
         </View>
         {!board.error?<BatchReview key={JSON.stringify([batchScope,selection.keys.map(key=>[filtered.find(i=>i.key===key),data.issues.some(i=>i.key===key)]),data.columns])} theme={theme} keys={selection.keys} visible={filtered} board={data} revision={revision} refreshing={board.isFetching}/>:<Text style={muted}>Refresh the board to preview changes.</Text>}
         </>:null}
@@ -272,7 +284,7 @@ function DashboardBody({host,theme,layout,navigation}:PluginScreenProps){
         </View>
       </View>
       <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
-      {!layout.compact?<Text style={{...muted,fontSize:11,flexShrink:1}}>{selection?'Keyboard: / search · Tab focus issue · Space select or clear':'Keyboard: / search · J next issue · K previous issue · Enter open focused issue'}</Text>:null}
+      {!layout.compact?<Text style={{...muted,fontSize:11,flexShrink:1}}>{selection?'Keyboard: / search · Tab focus issue · Space select or clear · Shift-click select range':'Keyboard: / search · J next issue · K previous issue · Enter open focused issue'}</Text>:null}
       {data?<View style={{marginLeft:'auto',flexDirection:'row',alignItems:'center',gap:12}}><Text style={{...muted,fontSize:11,fontVariant:['tabular-nums']}}>{`${filtered.length} of ${data.issues.length}`} issues</Text><View style={{flexDirection:'row',alignItems:'center',gap:5}}><View style={{width:12,height:12,flexShrink:0,alignItems:'center',justifyContent:'center'}}>{board.isFetching?<ActivityIndicator size={12} color={theme.colors.accent}/>:<Icon name="Clock3" size={12} color={theme.colors.foregroundMuted}/>}</View><Text style={{...muted,fontSize:11,fontVariant:['tabular-nums']}}>Updated {new Date(data.checkedAt).toLocaleTimeString()}</Text></View></View>:null}</View>
       {data?.workspaceWarning?<Text accessibilityRole="alert" style={{...muted,fontSize:13}}>{data.workspaceWarning}</Text>:null}
       {<BoardFilterBar resetKey={sprintKey} theme={theme} issues={data?.issues??[]} filters={filters} search={search} onChange={(filters,search)=>updateBoard(sprintKey,{filters,search})} views={preferences.status==='ready'?preferences.values.viewsByBoard[sprintKey]??[]:[]} disabled={preferences.status!=='ready'||preferences.saving} onSave={async views=>preferences.status==='ready'&&await preferences.save({...preferences.values,viewsByBoard:{...preferences.values.viewsByBoard,[sprintKey]:views}},preferences.revision)} renderToolbar={renderToolbar}/>}
@@ -301,7 +313,7 @@ function DashboardBody({host,theme,layout,navigation}:PluginScreenProps){
           {hovered?<View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:0,right:0,borderRadius:columnGeometry.radius,backgroundColor:'rgba(0,0,0,0.08)'}}/>:null}
           <View style={{flexDirection:'row',justifyContent:'space-between',gap:8}}><Text style={{...text,fontWeight:'400',flex:1}}>{c.name}</Text><Text style={muted}>{issues.length}</Text></View>
           <ScrollView testID={`board-column-${index}`} scrollEnabled={!layout.compact} style={layout.compact?undefined:{flex:1,minHeight:0}} contentContainerStyle={{gap:10,paddingBottom:8}}>
-            {issues.map(i=>selection?<SelectableIssue key={i.key} theme={theme} issue={i} checked={selection.keys.includes(i.key)} disabled={selection.keys.length>=batchLimit&&!selection.keys.includes(i.key)} toggle={()=>toggleBatchIssue(i.key)}/>:<DragIssue key={i.key} issueKey={i.key} statusId={i.statusId} existingWorkspace={!!i.linkedWorkspace}><IssueCard display={display.values} jiraUrl={`${data!.site}/browse/${encodeURIComponent(i.key)}`} activity={i.linkedWorkspace?activity.data?.[activityKey(i.linkedWorkspace)]:undefined} selected={selected?.issue.key===i.key} search={search} startAvailable={true} detailsAvailable={true} readOnly={twgReadOnly} onOpenDetails={()=>{setFocusDirection(undefined);setPanelCollapsed(false);setSelected({boardKey:sprintKey,issue:i,sprintId:data!.selectedSprintId!,site:data!.site});}} hostId={host.id} key={i.key} issue={i} mappingReady={projectMappings.status==='ready'} onConfigureMapping={projectMappings.status==='ready'&&!projectMappings.values.items.some(m=>m.jiraProjectKey===i.projectKey)?()=>{setMappingProject(i.projectKey);setEditing(true);}:undefined} theme={theme} navigation={navigation} sprintId={data!.selectedSprintId!} onOpenJira={()=>{setLinkError(undefined);void openExternal(`${data!.site}/browse/${encodeURIComponent(i.key)}`).catch(()=>setLinkError('Could not open Jira. Please try again.'));}} onStarted={()=>void board.refetch()}/></DragIssue>)}
+            {issues.map(i=>selection?<SelectableIssue key={i.key} theme={theme} issue={i} checked={selection.keys.includes(i.key)} disabled={selection.keys.length>=batchLimit&&!selection.keys.includes(i.key)} toggle={extend=>toggleBatchIssue(i.key,extend)}/>:<DragIssue key={i.key} issueKey={i.key} statusId={i.statusId} existingWorkspace={!!i.linkedWorkspace}><IssueCard display={display.values} jiraUrl={`${data!.site}/browse/${encodeURIComponent(i.key)}`} activity={i.linkedWorkspace?activity.data?.[activityKey(i.linkedWorkspace)]:undefined} selected={selected?.issue.key===i.key} search={search} startAvailable={true} detailsAvailable={true} readOnly={twgReadOnly} onOpenDetails={()=>{setFocusDirection(undefined);setPanelCollapsed(false);setSelected({boardKey:sprintKey,issue:i,sprintId:data!.selectedSprintId!,site:data!.site});}} hostId={host.id} key={i.key} issue={i} mappingReady={projectMappings.status==='ready'} onConfigureMapping={projectMappings.status==='ready'&&!projectMappings.values.items.some(m=>m.jiraProjectKey===i.projectKey)?()=>{setMappingProject(i.projectKey);setEditing(true);}:undefined} theme={theme} navigation={navigation} sprintId={data!.selectedSprintId!} onOpenJira={()=>{setLinkError(undefined);void openExternal(`${data!.site}/browse/${encodeURIComponent(i.key)}`).catch(()=>setLinkError('Could not open Jira. Please try again.'));}} onStarted={()=>void board.refetch()}/></DragIssue>)}
             {!issues.length?<Text style={{...muted,paddingVertical:12}}>{search?'No matching issues':'No issues'}</Text>:null}
           </ScrollView>
         </View>}</DropColumn>;

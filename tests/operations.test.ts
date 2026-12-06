@@ -135,3 +135,21 @@ test('bounded journal preserves every unresolved marker and rejects new work whe
  const queue=createOperations(memory({version:1,receipts:rows,pauses:{}}));
  await assert.rejects(queue.enqueue(scope,request('TEST-1001'),{},async()=>async()=>({})),/Resolve pending/);assert.equal((await queue.list(scope)).receipts.length,1000);await queue.close();
 });
+
+test('batch field read-back after restart distinguishes matching and different values without resolving delivery',async()=>{
+ const store=memory(),queue=createOperations(store),batchId=randomUUID();
+ const input={id:randomUUID(),batchId,issueKey:'TEST-1',kind:'fields' as const,fieldTarget:{id:'labels',review:'target-fingerprint'}};
+ await queue.enqueue(scope,input,{},async()=>async()=>{throw Error('timeout after acceptance');});
+ assert.equal((await queue.wait(scope,input.id)).state,'unknown');
+ await queue.close();
+ const recovered=createOperations(store);
+ for(const match of [true,false]){
+  const receipt=await recovered.reconcile(scope,input.id,async()=>assert.fail('unexpected status read'),async(key,id,original)=>{
+   assert.equal(key,input.issueKey);assert.equal(id,'labels');assert.deepEqual(original,scope);
+   return match?'target-fingerprint':'different-fingerprint';
+  });
+  assert.equal(receipt.batchId,batchId);assert.equal(receipt.fieldMatch,match);assert.equal(receipt.state,'unknown');
+  assert.equal(unresolvedOperation(receipt),true);assert.ok(!('fieldTarget' in receipt));
+ }
+ await recovered.close();
+});

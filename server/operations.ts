@@ -3,18 +3,18 @@ import {z} from 'zod';
 import {operationReceipt,operationScope,operationPause,unresolvedOperation,type OperationReceipt,type OperationScope,type OperationFeed} from '../shared/operations';
 import {OperationFailure,OperationDeliveryFailure,transportPause} from './operation-errors';
 
-const storedReceipt=operationReceipt.extend({scope:operationScope,fingerprint:z.string()});
+const storedReceipt=operationReceipt.extend({scope:operationScope,fingerprint:z.string(),fieldTarget:z.object({id:z.string(),review:z.string()}).optional()});
 export const operationJournal=z.object({version:z.literal(1),receipts:z.array(storedReceipt).max(1000),pauses:z.record(z.string(),operationPause)});
 export type OperationJournal=z.infer<typeof operationJournal>;
 export type ReceiptStorage={read():Promise<OperationJournal|undefined>;write(value:OperationJournal):Promise<void>;close?():Promise<void>};
 type Stored=z.infer<typeof storedReceipt>;
-type Request=Pick<OperationReceipt,'id'|'batchId'|'issueKey'|'kind'|'sourceStatusId'|'targetStatusId'>;
+type Request=Pick<OperationReceipt,'id'|'batchId'|'issueKey'|'kind'|'sourceStatusId'|'targetStatusId'>&{fieldTarget?:Stored['fieldTarget']};
 type Result={resultId?:string;warning?:boolean};
 type Task={scope:OperationScope;request:Request;prepare:()=>Promise<()=>Promise<Result>>};
 const hash=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const connectionKey=(scope:OperationScope)=>hash([scope.site,scope.accountId]);
 const sameScope=(a:OperationScope,b:OperationScope)=>a.site===b.site&&a.accountId===b.accountId&&a.revision===b.revision;
-const publicReceipt=({scope,fingerprint:_fingerprint,...receipt}:Stored):OperationReceipt=>({...receipt,connectionRevision:scope.revision});
+const publicReceipt=({scope,fingerprint:_fingerprint,fieldTarget:_target,...receipt}:Stored):OperationReceipt=>({...receipt,connectionRevision:scope.revision});
 const retained=(r:Stored,now:number)=>unresolvedOperation(r)||now-r.updatedAt<30*86400000;
 
 /** Host-owned, content-free receipts. A persisted intent always precedes a write.
@@ -113,8 +113,14 @@ export function createOperations(storage:ReceiptStorage,now=Date.now){
   }
  }
  async function cancel(scope:OperationScope,id:string){const result=await transaction(next=>{const r=findVisible(next,scope,id);if(r.state==='submitted')throw Error('This change has already been sent. Cancellation cannot undo it.');if(r.state==='queued'){r.state='cancelled';r.updatedAt=now();}return publicReceipt(r);});tasks.delete(id);notify(id);return result;}
- async function reconcile(scope:OperationScope,id:string,observe:(issueKey:string)=>Promise<string>){
-  await ready;const current=findVisible(journal,scope,id);if(current.kind!=='move'||current.state!=='unknown')throw Error('Only an uncertain move can be checked here.');
+ async function reconcile(scope:OperationScope,id:string,observe:(issueKey:string)=>Promise<string>,observeField?:(key:string,id:string,scope:OperationScope)=>Promise<string|undefined>){
+  await ready;const current=findVisible(journal,scope,id);if(current.state==='unknown'&&current.fieldTarget&&observeField){
+   const target=current.fieldTarget;
+   const observed=await read(scope,()=>observeField(current.issueKey,target.id,current.scope));
+   if(!observed)throw Error('This field is unavailable. Check the issue in Jira.');
+   return transaction(next=>{const r=findVisible(next,scope,id);r.fieldMatch=observed===target.review;r.updatedAt=now();return publicReceipt(r);});
+  }
+  if(current.kind!=='move'||current.state!=='unknown')throw Error('Only an uncertain move can be checked here.');
   const statusId=await read(scope,()=>observe(current.issueKey));
   return transaction(next=>{const r=findVisible(next,scope,id);r.observation={statusId,at:now()};r.updatedAt=now();return publicReceipt(r);});
  }
