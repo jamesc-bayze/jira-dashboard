@@ -3,7 +3,31 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { fileReceiptStorage } from '../server/operation-storage';
+import type { PaseoApi } from '@getpaseo/client';
+import { fileReceiptStorage, receiptDirectory } from '../server/operation-storage';
+
+test(
+  'finds the receipt folder through a paseo.cmd shim on Windows',
+  { skip: process.platform !== 'win32' },
+  async () => {
+    // A fixture shim stands in for the installed CLI and reports this folder as the daemon home.
+    const dir = await mkdtemp(join(tmpdir(), 'paseo-cmd-'));
+    const pathKey = Object.keys(process.env).find((key) => key.toUpperCase() === 'PATH') ?? 'PATH';
+    const original = process.env[pathKey];
+    try {
+      const status = JSON.stringify({ home: dir, serverId: 'fixture-server' });
+      await writeFile(join(dir, 'paseo.cmd'), `@echo off\r\necho ${status}\r\n`);
+      process.env[pathKey] = `${dir};${original ?? ''}`;
+      const paseo = {
+        hosts: { list: async () => ({ self: { serverId: 'fixture-server' } }) },
+      } as unknown as PaseoApi;
+      assert.equal(await receiptDirectory(paseo), join(dir, 'jira-workbench-operations'));
+    } finally {
+      process.env[pathKey] = original;
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+);
 test('atomic receipt storage survives reopening, leaves no temporary files and excludes a second writer', async () => {
   const root = await mkdtemp(join(tmpdir(), 'jira-operation-test-')),
     path = join(root, 'journal'),

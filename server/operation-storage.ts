@@ -4,13 +4,15 @@ import { mkdir, open, readFile, rename, unlink, lstat } from 'node:fs/promises';
 import { join, isAbsolute } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { PaseoApi } from '@getpaseo/client';
+import { daemonStatusCommand } from './local-host';
 import { operationJournal, type ReceiptStorage } from './operations';
 
 /** Resolve the daemon's own home, never the source/managed plugin directory. */
 export async function receiptDirectory(paseo: PaseoApi) {
+  const [command, args] = daemonStatusCommand();
   const [{ self }, { stdout }] = await Promise.all([
     paseo.hosts.list(),
-    promisify(execFile)('paseo', ['daemon', 'status', '--json'], { timeout: 15000 }),
+    promisify(execFile)(command, args, { timeout: 15000, windowsHide: true }),
   ]);
   const status = JSON.parse(stdout) as { home?: string; serverId?: string };
   if (!status.home || !isAbsolute(status.home) || status.serverId !== self.serverId)
