@@ -346,9 +346,20 @@ export function createOperations(storage: ReceiptStorage, now = Date.now) {
     id: string,
     observe: (issueKey: string) => Promise<string>,
     observeField?: (key: string, id: string, scope: OperationScope) => Promise<string | undefined>,
+    observeWorklog?: (key: string, id: string) => Promise<string>,
   ) {
     await ready;
     const current = findVisible(journal, scope, id);
+    if (current.kind === 'worklog' && current.state === 'unknown' && observeWorklog) {
+      const resultId = await read(scope, () => observeWorklog(current.issueKey, id));
+      return transaction((next) => {
+        const r = findVisible(next, scope, id);
+        r.resultId = resultId;
+        r.state = 'confirmed';
+        r.updatedAt = now();
+        return publicReceipt(r);
+      });
+    }
     if (current.state === 'unknown' && current.fieldTarget && observeField) {
       const target = current.fieldTarget;
       const observed = await read(scope, () =>

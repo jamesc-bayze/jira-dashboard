@@ -208,3 +208,9 @@ Research completed on 3 November 2026: **public-distribution clearance is not es
 ### Credential security
 
 See the [credential-handling audit](CREDENTIAL_SECURITY.md) for enforced file checks, credential lifetime, destination/redirect restrictions, cache isolation and safe errors. Tokens necessarily exist in host memory while authenticating; the plugin does not promise memory-free handling or secure erasure of JavaScript strings.
+
+### Manual worklogs
+
+Open **Worklogs** in issue details to view the entries Jira makes visible to your account. Choose **Log time** to enter minutes and review the issue, account, start time, UTC offset and remaining estimate before submitting. New entries use default issue visibility. If delivery is uncertain, open **Jira operations** and check the existing entry before logging time again.
+
+For scoped REST tokens, check the granular scopes for **Get issue worklogs** and **Add worklog**, including worklog property access for delivery reconciliation. The Jira project must allow time tracking and grant **Work on issues** to record time. [Jira worklog permissions and scopes](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-worklogs/)

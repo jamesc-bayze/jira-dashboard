@@ -448,3 +448,51 @@ test('batch field read-back after restart distinguishes matching and different v
   }
   await recovered.close();
 });
+
+test('worklog ambiguity survives restart until a correlated Jira entry is found', async () => {
+  const store = memory(),
+    first = createOperations(store),
+    intent = { id: randomUUID(), issueKey: 'TEST-1', kind: 'worklog' as const };
+  let writes = 0;
+  const send = async () => async () => {
+    writes++;
+    throw Error('timeout after acceptance');
+  };
+  await first.enqueue(scope, intent, { minutes: 30 }, send);
+  assert.equal((await first.wait(scope, intent.id)).state, 'unknown');
+  await first.close();
+  const next = createOperations(store);
+  assert.equal((await next.enqueue(scope, intent, { minutes: 30 }, send)).state, 'unknown');
+  const identical = { ...intent, id: randomUUID() };
+  await assert.rejects(next.enqueue(scope, identical, { minutes: 30 }, send), /unfinished/);
+  await assert.rejects(
+    next.reconcile(
+      scope,
+      intent.id,
+      async () => '',
+      undefined,
+      async () => {
+        throw Error('No matching submission identifier');
+      },
+    ),
+  );
+  const resolved = await next.reconcile(
+    scope,
+    intent.id,
+    async () => '',
+    undefined,
+    async (key, id) => {
+      assert.equal(key, intent.issueKey);
+      assert.equal(id, intent.id);
+      return '123';
+    },
+  );
+  assert.equal(resolved.state, 'confirmed');
+  assert.equal(resolved.resultId, '123');
+  assert.equal(writes, 1);
+  await next.enqueue(scope, identical, { minutes: 30 }, async () => async () => ({
+    resultId: '124',
+  }));
+  assert.equal((await next.wait(scope, identical.id)).resultId, '124');
+  await next.close();
+});

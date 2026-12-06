@@ -24,12 +24,14 @@ export function DueDateInput({
   theme,
   value,
   onChange,
+  label = 'Due date',
   disabled,
 }: {
   theme: SettingsTheme;
   value: string;
   onChange: (value: string) => void;
   disabled: boolean;
+  label?: string;
 }) {
   const c = theme.colors,
     height = useControlHeight(true);
@@ -42,10 +44,10 @@ export function DueDateInput({
     setMonth((current) => new Date(current.getFullYear(), current.getMonth() + months, 1));
   return (
     <View style={{ gap: 4 }}>
-      <Text style={{ fontSize: 13, color: c.foreground }}>Due date</Text>
+      <Text style={{ fontSize: 13, color: c.foreground }}>{label}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
         <TextInput
-          accessibilityLabel="Due date"
+          accessibilityLabel={label}
           placeholder="YYYY-MM-DD"
           placeholderTextColor={c.foregroundMuted}
           editable={!disabled}
@@ -67,7 +69,7 @@ export function DueDateInput({
             <IconAction
               theme={theme}
               icon="CalendarDays"
-              label="Choose due date"
+              label={'Choose ' + label.toLowerCase()}
               disabled={disabled}
               expanded={open}
               onPress={toggle}

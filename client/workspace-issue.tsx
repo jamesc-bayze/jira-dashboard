@@ -9,6 +9,7 @@ import { JiraContent } from './jira-content';
 import { SectionHeading } from './section-heading';
 import { useState } from 'react';
 import { IssueAttachments } from './attachments';
+import { IssueWorklogs } from './worklogs';
 import { IssueComments } from './comments';
 import { createContext, useEffect } from 'react';
 import {
@@ -218,6 +219,14 @@ function WorkspaceIssueBody({ workspaceId, theme, host }: PluginWorkspacePanelPr
                   connectionRevision={revision}
                   issueKey={data.issue.key}
                   hostId={host.id}
+                  theme={theme}
+                />
+                <IssueWorklogs
+                  key={JSON.stringify([host.id, revision, data.issue.key])}
+                  issueKey={data.issue.key}
+                  hostId={host.id}
+                  revision={revision ?? ''}
+                  readOnly={readOnly}
                   theme={theme}
                 />
                 <IssueComments

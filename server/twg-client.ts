@@ -199,6 +199,53 @@ export class TwgConnection {
       target,
     );
   }
+  worklogPage(target: { site: string; profile: string }, key: string, cursor?: string) {
+    this.validateKey(key);
+    return this.scoped(
+      [
+        'jira',
+        'workitem',
+        'worklog',
+        'query',
+        '--issue-id',
+        key,
+        '--expand',
+        'properties',
+        '--first',
+        '25',
+        ...(cursor ? ['--after', cursor] : []),
+      ],
+      target,
+    );
+  }
+  addWorklog(
+    target: { site: string; profile: string },
+    key: string,
+    entry: import('../shared/worklogs').WorklogEntry,
+    properties: string,
+  ) {
+    this.validateKey(key);
+    return this.scoped(
+      [
+        'jira',
+        'workitem',
+        'worklog',
+        'add',
+        '--issue-id',
+        key,
+        '--started',
+        entry.started.replace(/:(\d\d)$/, '$1'),
+        '--time-spent-seconds',
+        String(entry.minutes * 60),
+        '--adjust-estimate',
+        entry.estimate,
+        '--properties-json',
+        properties,
+        ...(entry.comment ? ['--comment-format', 'plain', '--comment', entry.comment] : []),
+      ],
+      target,
+    );
+  }
   readComments(target: { site: string; profile: string }, key: string, cursor?: string) {
     this.validateKey(key);
     const value = twgTarget.parse(target);

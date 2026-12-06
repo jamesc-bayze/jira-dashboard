@@ -75,6 +75,8 @@ import {
   settings as readAttachmentSettings,
   attachmentUploads,
 } from './server/attachments';
+import { worklogAdapter } from './server/worklogs';
+import { listWorklogs, logTime } from './shared/worklogs';
 import { listComments, postComment } from './shared/comments';
 import { commentsSession, readCommentPage, createComment } from './server/comments';
 import {
@@ -329,6 +331,28 @@ export default function contribute(server: PluginServerContext) {
       async (key, id, originalScope) => {
         const snapshot = await inspectFields(await editor(config, key), originalScope, key);
         return snapshot.fields.find((field) => field.id === id)?.review;
+      },
+      async (key, requestId) => {
+        if (config.transport === 'mcp')
+          throw Error(
+            'Check the worklog in Jira and confirm your review. This tool cannot verify a submission identifier.',
+          );
+        const adapter = await worklogs(config, key);
+        const seen = new Set<string>();
+        let cursor: string | undefined;
+        do {
+          const page = await adapter.page(cursor);
+          const match = page.rows.find(
+            (row) => row.requestId === requestId && row.accountId === scope.accountId,
+          );
+          if (match) return match.id;
+          cursor = page.next ?? undefined;
+          if (cursor && seen.has(cursor)) throw Error('Incomplete worklog history.');
+          if (cursor) seen.add(cursor);
+        } while (cursor);
+        throw Error(
+          'No matching submission identifier found. Check the worklog in Jira before resolving.',
+        );
       },
     );
   });
@@ -722,6 +746,29 @@ export default function contribute(server: PluginServerContext) {
     const { site, request } = await commentsSession(config);
     return readCommentPage(request, site, key, startAt);
   }
+  function worklogs(config: import('./shared/contracts').Connection, key: string) {
+    return worklogAdapter(config, key, () =>
+      mcp.ensureConnection({ hostId: config.mcpHostId, site: parseBoardUrl(config.boardUrl).site }),
+    );
+  }
+  server.handle(listWorklogs, async ({ key, revision, cursor }, { paseo }) => {
+    const { scope, config } = await operationContext(revision, true);
+    return queue(paseo).read(scope, async () => {
+      const adapter = await worklogs(config, key);
+      return { ...(await adapter.page(cursor)), scope, canWrite: adapter.canWrite };
+    });
+  });
+  server.handle(logTime, async ({ key, scope, id, entry }, { paseo }) => {
+    await verifyOperation(scope);
+    const ops = queue(paseo);
+    await ops.enqueue(scope, { id, issueKey: key, kind: 'worklog' }, { key, entry }, async () => {
+      const config = await verifyOperation(scope);
+      const adapter = await worklogs(config, key);
+      const send = await adapter.prepare(entry, id);
+      return async () => ({ resultId: await send() });
+    });
+    return ops.wait(scope, id);
+  });
   server.handle(listComments, async ({ key, startAt }) => {
     const current = await settings.read();
     if (current.status !== 'ready') throw new Error('Configure the Jira connection first.');

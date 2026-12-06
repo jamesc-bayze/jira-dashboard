@@ -19,6 +19,7 @@ import { JiraContent } from './jira-content';
 import { SectionHeading } from './section-heading';
 import { useState } from 'react';
 import { IssueAttachments } from './attachments';
+import { IssueWorklogs } from './worklogs';
 import { IssueComments } from './comments';
 import { Icon } from '@getpaseo/plugin/client/ui';
 import { useRpc, type PluginScreenProps } from '@getpaseo/plugin/client';
@@ -210,6 +211,14 @@ export function IssueDetails({
                 connectionRevision={connectionRevision}
                 issueKey={issue.key}
                 hostId={hostId}
+                theme={theme}
+              />
+              <IssueWorklogs
+                key={JSON.stringify([hostId, connectionRevision, issue.key])}
+                issueKey={issue.key}
+                hostId={hostId}
+                revision={connectionRevision ?? ''}
+                readOnly={readOnly}
                 theme={theme}
               />
               <IssueComments

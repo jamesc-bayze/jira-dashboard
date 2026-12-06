@@ -263,12 +263,20 @@ function OperationRecovery({
         ) : null}
         {receipt.state === 'unknown' && !receipt.reviewedAt ? (
           <>
-            {receipt.kind === 'move' || (receipt.kind === 'fields' && receipt.batchId) ? (
+            {receipt.kind === 'move' ||
+            receipt.kind === 'worklog' ||
+            (receipt.kind === 'fields' && receipt.batchId) ? (
               <Action
                 dense
                 theme={theme}
                 icon="RefreshCw"
-                label={receipt.kind === 'move' ? 'Check Jira status' : 'Check Jira field'}
+                label={
+                  receipt.kind === 'move'
+                    ? 'Check Jira status'
+                    : receipt.kind === 'worklog'
+                      ? 'Check Jira worklogs'
+                      : 'Check Jira field'
+                }
                 disabled={busy}
                 onPress={() => void run(() => ops.reconcile(receipt.id))}
               />

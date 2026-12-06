@@ -7,6 +7,7 @@ export const MCP_BOARD_TOOLS = [
 ] as const;
 export const MCP_CONTENT_TOOLS = [
   'getJiraIssue',
+  'listJiraIssueWorklogs',
   'listJiraIssueComments',
   'downloadJiraIssueAttachment',
   'listJiraIssueTransitions',
@@ -44,6 +45,7 @@ export const MCP_WRITE_TOOLS = [
   'addOrEditJiraIssueComment',
   'uploadAttachmentToJiraIssue',
   'editJiraIssue',
+  'addOrEditJiraIssueWorklog',
 ] as const;
 export type McpWriteTool = (typeof MCP_WRITE_TOOLS)[number];
 /** Only explicitly supported mutations, validated against the current catalogue. */
