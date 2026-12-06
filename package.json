@@ -17,7 +17,9 @@
     "prepare:native": "node scripts/prepare-native.mjs",
     "postinstall": "npm run prepare:native",
     "pretypecheck": "npm run prepare:native",
-    "pretest": "npm run prepare:native"
+    "pretest": "npm run prepare:native",
+    "format": "prettier . --write",
+    "format:check": "prettier . --check"
   },
   "engines": {
     "node": ">=22"
@@ -70,6 +72,7 @@
     "cypress-real-events": "^1.15.1",
     "esbuild": "0.28.2",
     "lucide-react": "1.67.0",
+    "prettier": "3.10.2",
     "react": "19.1.0",
     "react-dom": "^19.1.0",
     "react-native": "0.81.5",

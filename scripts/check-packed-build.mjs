@@ -6,9 +6,11 @@ import { join } from 'node:path';
 
 const temporaryDirectory = mkdtempSync(join(tmpdir(), 'paseo-packed-build-'));
 try {
-  const packed = execFileSync('npm', [
-    'pack', '--json', '--ignore-scripts', '--pack-destination', temporaryDirectory,
-  ], { encoding: 'utf8' });
+  const packed = execFileSync(
+    'npm',
+    ['pack', '--json', '--ignore-scripts', '--pack-destination', temporaryDirectory],
+    { encoding: 'utf8' },
+  );
   const [{ filename }] = JSON.parse(packed);
   execFileSync('tar', ['-xzf', join(temporaryDirectory, filename), '-C', temporaryDirectory]);
 

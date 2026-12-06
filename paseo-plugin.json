@@ -7,16 +7,8 @@
   },
   "icon": "assets/icon.png",
   "build": [
-    [
-      "npm",
-      "ci",
-      "--omit=dev",
-      "--ignore-scripts"
-    ],
-    [
-      "node",
-      "scripts/prepare-native.mjs"
-    ]
+    ["npm", "ci", "--omit=dev", "--ignore-scripts"],
+    ["node", "scripts/prepare-native.mjs"]
   ],
   "media": [
     "assets/dashboard.png",

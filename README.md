@@ -4,7 +4,7 @@ Turn your assigned Jira sprint issues into Paseo workspaces. Browse your board, 
 
 ![Jira Sprint Workspace showing assigned issues in Open, In Progress and Done columns, with Start work and Open workspace actions](https://raw.githubusercontent.com/mbranicky/jira-dashboard/main/assets/dashboard.png)
 
-*Current dark-theme previews, captured from the plugin's real components with fictional issues. Paseo host controls may differ.*
+_Current dark-theme previews, captured from the plugin's real components with fictional issues. Paseo host controls may differ._
 
 Install version 1.4.5 on the Paseo host:
 
@@ -93,19 +93,19 @@ See the [credential security audit](https://github.com/mbranicky/jira-dashboard/
 
 ## Documentation
 
-| Guide | What it covers |
-| --- | --- |
-| [Getting started](https://github.com/mbranicky/jira-dashboard/blob/main/docs/GETTING_STARTED.md) | Installation, Jira connection, project mappings and first workspace |
-| [Atlassian MCP OAuth](https://github.com/mbranicky/jira-dashboard/blob/v1.4.5/docs/MCP_SETUP.md) | Host sign-in, write consent, connection checks and compatibility limits |
-| [Teamwork Graph OAuth](https://github.com/mbranicky/jira-dashboard/blob/v1.4.5/docs/TWG_SETUP.md) | CLI installation, OAuth profiles, read diagnostics, opt-in writes and limitations |
-| [Jira setup and scopes](https://github.com/mbranicky/jira-dashboard/blob/main/docs/JIRA_SETUP.md) | Complete token scopes, permissions, credentials and troubleshooting |
-| [Connectivity options](https://github.com/mbranicky/jira-dashboard/blob/main/docs/JIRA_CONNECTIVITY_OPTIONS.md) | REST, MCP and CLI authentication alternatives and evaluation plan |
-| [Known limitations](https://github.com/mbranicky/jira-dashboard/blob/main/docs/KNOWN_LIMITATIONS.md) | Supported clients and current boundaries |
-| [Jira operation feedback](docs/DEV-35_OPERATIONS.md) | Next-minor development: shared status, cancel-unsent and uncertain-delivery recovery (unreleased) |
-| [Testing](https://github.com/mbranicky/jira-dashboard/blob/main/docs/TESTING.md) | Unit, integration and browser workflow tests using synthetic data |
-| [Specification](https://github.com/mbranicky/jira-dashboard/blob/main/SPECIFICATION.md) · [Design](https://github.com/mbranicky/jira-dashboard/blob/main/DESIGN.md) | Behavior and interface decisions |
-| [Changelog](https://github.com/mbranicky/jira-dashboard/blob/main/CHANGELOG.md) | Release history |
-| [First-version checklist](https://github.com/mbranicky/jira-dashboard/blob/main/.claude/plans/first-version-checklist.md) · [Security review](https://github.com/mbranicky/jira-dashboard/blob/main/docs/SECRET_AUDIT.md) | Release readiness and audit evidence |
+| Guide                                                                                                                                                                                                                     | What it covers                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| [Getting started](https://github.com/mbranicky/jira-dashboard/blob/main/docs/GETTING_STARTED.md)                                                                                                                          | Installation, Jira connection, project mappings and first workspace                               |
+| [Atlassian MCP OAuth](https://github.com/mbranicky/jira-dashboard/blob/v1.4.5/docs/MCP_SETUP.md)                                                                                                                          | Host sign-in, write consent, connection checks and compatibility limits                           |
+| [Teamwork Graph OAuth](https://github.com/mbranicky/jira-dashboard/blob/v1.4.5/docs/TWG_SETUP.md)                                                                                                                         | CLI installation, OAuth profiles, read diagnostics, opt-in writes and limitations                 |
+| [Jira setup and scopes](https://github.com/mbranicky/jira-dashboard/blob/main/docs/JIRA_SETUP.md)                                                                                                                         | Complete token scopes, permissions, credentials and troubleshooting                               |
+| [Connectivity options](https://github.com/mbranicky/jira-dashboard/blob/main/docs/JIRA_CONNECTIVITY_OPTIONS.md)                                                                                                           | REST, MCP and CLI authentication alternatives and evaluation plan                                 |
+| [Known limitations](https://github.com/mbranicky/jira-dashboard/blob/main/docs/KNOWN_LIMITATIONS.md)                                                                                                                      | Supported clients and current boundaries                                                          |
+| [Jira operation feedback](docs/DEV-35_OPERATIONS.md)                                                                                                                                                                      | Next-minor development: shared status, cancel-unsent and uncertain-delivery recovery (unreleased) |
+| [Testing](https://github.com/mbranicky/jira-dashboard/blob/main/docs/TESTING.md)                                                                                                                                          | Unit, integration and browser workflow tests using synthetic data                                 |
+| [Specification](https://github.com/mbranicky/jira-dashboard/blob/main/SPECIFICATION.md) · [Design](https://github.com/mbranicky/jira-dashboard/blob/main/DESIGN.md)                                                       | Behavior and interface decisions                                                                  |
+| [Changelog](https://github.com/mbranicky/jira-dashboard/blob/main/CHANGELOG.md)                                                                                                                                           | Release history                                                                                   |
+| [First-version checklist](https://github.com/mbranicky/jira-dashboard/blob/main/.claude/plans/first-version-checklist.md) · [Security review](https://github.com/mbranicky/jira-dashboard/blob/main/docs/SECRET_AUDIT.md) | Release readiness and audit evidence                                                              |
 
 ## Development
 

@@ -1,1 +1,14 @@
-html,body,[data-cy-root]{height:100%;margin:0;width:100%;overflow:hidden;}body{font-family:system-ui,sans-serif;}*{box-sizing:border-box;}
+html,
+body,
+[data-cy-root] {
+  height: 100%;
+  margin: 0;
+  width: 100%;
+  overflow: hidden;
+}
+body {
+  font-family: system-ui, sans-serif;
+}
+* {
+  box-sizing: border-box;
+}

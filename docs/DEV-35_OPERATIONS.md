@@ -4,14 +4,14 @@ Moves, comments and attachment uploads share a host-owned queue and status histo
 
 ## Reading the result
 
-| State | Meaning | Next action |
-| --- | --- | --- |
-| Saving · queued | The host is waiting to send the change. | Wait, or cancel the unsent change. |
-| Saving | The host has recorded submission intent and is processing the change. | Wait. Cancellation cannot undo an in-flight call. |
-| Confirmed | Jira returned a successful result. | Continue working. A delayed board search does not immediately reverse a confirmed move. |
-| Failed | Preflight prevented sending, or Jira definitively rejected the change. | Review the error/current issue and start a corrected request. Reversible optimistic moves return to their prior position. |
-| Outcome unknown | The host cannot prove whether the change was applied. | Check Jira before allowing another attempt. The plugin never automatically repeats an uncertain write. |
-| Cancelled | The queued change was cancelled before submission. | Nothing was sent for that operation. |
+| State           | Meaning                                                                | Next action                                                                                                               |
+| --------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Saving · queued | The host is waiting to send the change.                                | Wait, or cancel the unsent change.                                                                                        |
+| Saving          | The host has recorded submission intent and is processing the change.  | Wait. Cancellation cannot undo an in-flight call.                                                                         |
+| Confirmed       | Jira returned a successful result.                                     | Continue working. A delayed board search does not immediately reverse a confirmed move.                                   |
+| Failed          | Preflight prevented sending, or Jira definitively rejected the change. | Review the error/current issue and start a corrected request. Reversible optimistic moves return to their prior position. |
+| Outcome unknown | The host cannot prove whether the change was applied.                  | Check Jira before allowing another attempt. The plugin never automatically repeats an uncertain write.                    |
+| Cancelled       | The queued change was cancelled before submission.                     | Nothing was sent for that operation.                                                                                      |
 
 Open **Jira operations** in the board's status row to see recent changes and recovery actions. Unresolved entries appear first; older entries can be loaded with **Show more operations**. Compact feedback also appears on the issue card; details include recovery actions.
 
