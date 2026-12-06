@@ -69,15 +69,16 @@ function OperationRecovery({receipt,theme}:{receipt:OperationReceipt;theme:Setti
 export function OperationsMenu({theme,site}:{theme:SettingsTheme;site:string}){
  const ops=useOperations();const [open,setOpen]=useState(false),[error,setError]=useState(''),[shown,setShown]=useState(30);
  const rows=ops.feed.receipts.slice().sort((a,b)=>Number(unresolvedOperation(b))-Number(unresolvedOperation(a))||b.createdAt-a.createdAt),active=rows.filter(unresolvedOperation).length;
- return <OverlayMenu open={open} onOpenChange={setOpen} theme={theme} title="Jira operations" align="start" preferredWidth={440} maxHeight={480} trigger={toggle=><IconAction dense theme={theme} label={active?`Jira operations · ${active} need attention`:'Jira operations'} icon="ListChecks" onPress={()=>{toggle();ops.refresh();}}/>}>
-  <Text style={{color:theme.colors.foregroundMuted,fontSize:12,lineHeight:18}}>Changes on this host and connection. Cancel stops only unsent changes.</Text>
+ return <OverlayMenu open={open} onOpenChange={setOpen} theme={theme} title="Jira operations" align="end" preferredWidth={440} maxHeight={480} trigger={toggle=><IconAction dense theme={theme} label={active?`Jira operations · ${active} need attention`:'Jira operations'} icon="ListChecks" onPress={()=>{toggle();ops.refresh();}}/>}>
+  <Text style={{color:theme.colors.foregroundMuted,fontSize:12,lineHeight:18}}>Recent changes on this connection.</Text>
   {ops.feed.pause?<View style={{gap:6}}><Text style={{color:theme.colors.statusWarning,fontSize:12}}>Sending paused · {ops.feed.pause.reason==='auth'?'Check sign-in and permissions.':'Jira rate limit.'}</Text><Action theme={theme} dense label="Resume unsent changes" icon="Play" onPress={()=>{setError('');void ops.resume().catch(e=>setError(e.message));}}/></View>:null}
   {ops.error||error?<Text accessibilityRole="alert" style={{color:theme.colors.statusDanger,fontSize:12}}>{error||ops.error}</Text>:null}
   {!rows.length&&!ops.error?<Text style={{color:theme.colors.foregroundMuted,fontSize:13}}>No recent changes.</Text>:null}
-  {rows.slice(0,shown).map(receipt=><View key={receipt.id} style={{paddingVertical:8,gap:6,borderTopWidth:1,borderTopColor:theme.colors.border}}>
-   <View style={{flexDirection:'row',alignItems:'center',gap:8}}><Text style={{color:theme.colors.foreground,fontSize:13,flex:1}}>{receipt.issueKey} · {receipt.kind==='move'?'Move':receipt.kind}</Text><Text style={{color:theme.colors.foregroundMuted,fontSize:12}}>{operationLabel(receipt)}</Text><IconAction dense theme={theme} role="link" label={`Open ${receipt.issueKey} in Jira`} tooltip="Open in Jira" icon="ExternalLink" onPress={()=>void openExternal(`${site}/browse/${receipt.issueKey}`)}/></View>
-   <Text style={{color:theme.colors.foregroundMuted,fontSize:12,lineHeight:18}}>{operationMessage(receipt)}</Text><OperationRecovery receipt={receipt} theme={theme}/>
-  </View>)}
+  {rows.length>0?<View>{rows.slice(0,shown).map(receipt=><View key={receipt.id} style={{paddingVertical:2,gap:2,borderTopWidth:1,borderTopColor:theme.colors.border}}>
+   <View style={{flexDirection:'row',alignItems:'center',gap:8}}><Text style={{color:theme.colors.foreground,fontSize:13,flex:1}}>{receipt.issueKey} · {{move:'Move',fields:'Field edit',comment:'Comment',attachment:'Attachment',worklog:'Worklog'}[receipt.kind]}</Text><Text style={{color:theme.colors.foregroundMuted,fontSize:12}}>{operationLabel(receipt)}</Text><IconAction dense theme={theme} role="link" label={`Open ${receipt.issueKey} in Jira`} tooltip="Open in Jira" icon="ExternalLink" onPress={()=>void openExternal(`${site}/browse/${receipt.issueKey}`)}/></View>
+   {receipt.code||receipt.state!=='confirmed'?<Text style={{color:theme.colors.foregroundMuted,fontSize:12,lineHeight:16}}>{operationMessage(receipt)}</Text>:null}
+   {receipt.state==='queued'||receipt.state==='unknown'&&!receipt.reviewedAt?<OperationRecovery receipt={receipt} theme={theme}/>:null}
+  </View>)}</View>:null}
   {rows.length>shown?<Action dense theme={theme} label={`Show more operations (${rows.length-shown} remaining)`} onPress={()=>setShown(shown+30)}/>:null}
  </OverlayMenu>;
 }

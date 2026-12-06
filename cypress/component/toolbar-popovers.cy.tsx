@@ -1,17 +1,21 @@
 import {mount} from 'cypress/react';
 import {Harness,stubRpc} from '../support/harness';
-for(const width of [1440,390,320])for(const title of ['Filters','Manage boards'])it(`${title} at ${width}px floats beside its trigger without moving the board`,()=>{
+for(const width of [1440,390,320])for(const title of ['Filters','Manage boards','Bulk actions'])it(`${title} at ${width}px floats beside its trigger without moving the board`,()=>{
  cy.viewport(width,800);stubRpc();mount(<Harness light={width===390} transport={width===1440?'rest':width===390?'twg':'mcp'}/>);
  cy.get('[data-testid="column-surface-0"]').then($column=>{
   const top=$column[0].getBoundingClientRect().top;
   cy.get(`[aria-label="${title}"]`).then($trigger=>{
    const anchor=$trigger[0].getBoundingClientRect();
+   if(title==='Bulk actions'){
+    cy.wrap($trigger).click();
+    cy.get('[role="checkbox"][aria-label^="TEST-1 "]').click();
+   }
    cy.wrap($trigger).click();
    cy.get(`[data-testid="popover-${title}"]`).should('be.visible').should($panel=>{
     const r=$panel[0].getBoundingClientRect();
     expect(r.left).to.be.at.least(12);expect(r.right).to.be.at.most(width-12);
     expect(r.top).to.be.closeTo(anchor.bottom+4,1);expect(r.bottom).to.be.at.most(788);
-    if(width===1440)expect(title==='Filters'?r.right:r.left).to.be.closeTo(title==='Filters'?anchor.right:anchor.left,1);
+    if(width===1440)expect(title!=='Manage boards'?r.right:r.left).to.be.closeTo(title!=='Manage boards'?anchor.right:anchor.left,1);
    });
   });
   cy.get('[data-testid="column-surface-0"]').should($column=>expect($column[0].getBoundingClientRect().top).to.equal(top));
@@ -26,7 +30,8 @@ for(const width of [1440,390,320])for(const title of ['Filters','Manage boards']
     cy.get('[data-testid="filter-actions"]').should($actions=>expect($actions[0].getBoundingClientRect().top).to.be.at.least($row[0].getBoundingClientRect().bottom));
    });
    cy.get('[aria-label="Save as view"]').click();cy.get('[aria-label="Saved view name"]').type('Test view');
-  }else cy.get('[aria-label="Board name"]').type('Test board');
+  }else if(title==='Manage boards')cy.get('[aria-label="Board name"]').type('Test board');
+  else cy.get('[aria-label="Move to column"]').should('be.visible');
   cy.get('[data-testid="column-surface-0"]').should($column=>expect($column[0].getBoundingClientRect().top).to.equal(top));
   cy.get('[data-cy-root]').screenshot(`popover-${title}-${width}`);
   cy.get(`[aria-label="Close ${title}"]`).click();

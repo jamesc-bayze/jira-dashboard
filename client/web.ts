@@ -49,6 +49,12 @@ export function bindBoardKeyboard(node:unknown){
  if(Platform.OS!=='web'||!node)return ()=>{};
  const root=node as KeyboardNode;
  const handler=(event:BoardKeyEvent)=>{
+  if(event.key===' '&&!event.defaultPrevented&&event.target.closest('[data-testid="batch-issue-checkbox"]')){
+   event.preventDefault();
+   const checkbox=event.target as KeyboardNode & {click():void;getAttribute(name:string):string|null};
+   if(checkbox.getAttribute('aria-disabled')!=='true')checkbox.click();
+   return;
+  }
   if(event.defaultPrevented||event.isComposing||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||!['/','j','k'].includes(event.key))return;
   if(event.target.closest('input,textarea,select,[contenteditable="true"],[role="dialog"],[role="menu"],[role="listbox"]')||root.querySelector('[aria-label="Select sprint"][aria-expanded="true"]'))return;
   const search=root.querySelector('[aria-label="Search issues"]');
@@ -72,7 +78,7 @@ declare const window:{innerWidth:number;innerHeight:number;addEventListener:(eve
 declare const ResizeObserver:{new(callback:()=>void):{observe:(element:TooltipElement)=>void;disconnect:()=>void}};
 
 // The browser top layer escapes card/column overflow without a modal focus trap.
-export function WebTooltip({theme,text,align,placement,offset}:{theme:SettingsTheme;text:string;align:'left'|'right';placement:'above'|'below';offset:number}){
+export function WebTooltip({theme,children,align,placement,offset}:{theme:SettingsTheme;children:ReactNode;align:'left'|'right';placement:'above'|'below';offset:number}){
  const anchor=useRef<TooltipElement>(null),bubble=useRef<TooltipElement>(null);
  useLayoutEffect(()=>{
   const node=bubble.current,origin=anchor.current;if(!node||!origin)return;
@@ -91,9 +97,9 @@ export function WebTooltip({theme,text,align,placement,offset}:{theme:SettingsTh
   window.addEventListener('scroll',position,true);window.addEventListener('resize',position);
   const observer=new ResizeObserver(position);observer.observe(node);observer.observe(origin);
   return ()=>{observer.disconnect();window.removeEventListener('scroll',position,true);window.removeEventListener('resize',position);};
- },[text,align,placement,offset]);
+ },[align,placement,offset]);
  return createElement('div',{ref:anchor,style:{position:'absolute',inset:0,pointerEvents:'none'}},
-  createElement('div',{ref:bubble,popover:'manual',role:'tooltip',style:{position:'fixed',inset:'auto',margin:0,border:0,width:'max-content',maxWidth:'min(280px, calc(100vw - 16px))',boxSizing:'border-box',padding:'4px 8px',borderRadius:radii.small,background:theme.colors.foreground,color:theme.colors.surface0,fontSize:12,lineHeight:'16px',fontWeight:400,textAlign:'left',overflowWrap:'anywhere',pointerEvents:'none',visibility:'hidden',zIndex:2147483647}},text));
+  createElement('div',{ref:bubble,popover:'manual',role:'tooltip',style:{position:'fixed',inset:'auto',margin:0,border:0,width:'max-content',maxWidth:'min(280px, calc(100vw - 16px))',boxSizing:'border-box',padding:'4px 8px',borderRadius:radii.small,background:theme.colors.foreground,textAlign:'left',overflowWrap:'anywhere',pointerEvents:'none',visibility:'hidden',zIndex:2147483647}},children));
 }
 
 /** Scoped keyboard focus and the existing host-overlay animation boundary. */

@@ -28,9 +28,10 @@ export function BoardFilterBar({theme,issues,filters,search,onChange,views,onSav
  const [open,setOpen]=useState(false),[saving,setSaving]=useState(false),[viewsOpen,setViewsOpen]=useState(false);const [name,setName]=useState('');const [error,setError]=useState('');const [busy,setBusy]=useState(false);const c=theme.colors;
  useEffect(()=>{setOpen(false);setSaving(false);setViewsOpen(false);setName('');setError('');},[resetKey]);
  const count=filterFields.reduce((n,f)=>n+(filters[f]?.length??0),0);
+ const activeCount=count+Number(!!search.trim());
  async function save(next:SavedView[]){if(disabled||busy)return;setBusy(true);setError('');try{if(await onSave(next)){setName('');setSaving(false);}else setError('Could not save views. Retry after refreshing settings.');}catch{setError('Could not save views. Retry after refreshing settings.');}finally{setBusy(false);}}
  const actions=<View style={{flexDirection:'row',alignItems:'center',gap:8}}>
-   <OverlayMenu theme={theme} title="Filters" align="end" preferredWidth={760} maxHeight={520} open={open} onOpenChange={setOpen} trigger={toggle=><IconAction dense theme={theme} label={open?'Hide filters':`Filters${count?` (${count})`:''}`} icon="Filter" onPress={toggle}/>}>
+   <OverlayMenu theme={theme} title="Filters" align="end" preferredWidth={760} maxHeight={520} open={open} onOpenChange={setOpen} trigger={toggle=><IconAction dense theme={theme} label={open?'Hide filters':`Filters${activeCount?` (${activeCount})`:''}`} icon="Filter" badge={activeCount} onPress={toggle}/>}>
    <Text style={{color:c.foregroundMuted,fontSize:12}}>Filter this board. Changes apply immediately.</Text>
   <ScrollView horizontal testID="filter-options" keyboardShouldPersistTaps="handled" style={{flexGrow:0}} contentContainerStyle={{flexDirection:'row',flexGrow:1,justifyContent:'flex-end',alignItems:'center',gap:8,paddingBottom:4}}>
    {filterFields.map(field=><FilterMenu key={field} theme={theme} label={labels[field]} options={filterOptions(issues,field,filters[field]??[])} selected={filters[field]??[]} onChange={values=>onChange({...filters,[field]:values},search)}/>)}

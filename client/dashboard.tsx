@@ -2,6 +2,7 @@ import {ThemedSwitch} from './settings-ui';
 import {fieldStyle,useControlHeight} from './design';
 import {DetailsPanel} from './details-panel';
 import {StartWorkProvider} from './start-work-state';
+import {IconAction} from './icon-action';
 import {OperationsProvider,OperationsMenu,useOperations} from './operations';
 import {radii,columnGeometry} from './radii';
 import {MobileColumns} from './mobile-columns';
@@ -28,6 +29,7 @@ import {IssueDetails} from './issue-details';
 import {OverlayMenu} from './overlay-menu';
 import {BoardMoves,DragIssue,DropColumn} from './moves';
 import { Action, SectionTitle, Feedback } from './settings-ui';
+import {BatchReview,SelectableIssue,batchLimit} from './batch-review';
 import { IssueCard } from './issue-card';
 import { MappingSettings } from './mappings';
 import { Icon } from '@getpaseo/plugin/client/ui';
@@ -183,6 +185,18 @@ function DashboardBody({host,theme,layout,navigation}:PluginScreenProps){
     const move=optimisticMoves[moveScope+issue.key];
     return move?{...issue,statusId:move.statusId,status:board.data!.columns.find(c=>c.statusIds.includes(move.statusId))?.name??issue.status}:issue;
   })}:undefined;
+  const batchScope=JSON.stringify([moveScope,data?.site,data?.boardId,data?.selectedSprintId,data?.user.displayName,operations.feed.scopeKey]);
+  const [bulkMenu,setBulkMenu]=useState(false);
+  const [batch,setBatch]=useState<{scope:string;keys:string[]}>();
+  const selection=batch?.scope===batchScope?batch:undefined;
+  useEffect(()=>{setBulkMenu(false);setBatch(previous=>previous?.scope===batchScope?previous:undefined);},[batchScope]);
+  function toggleBatchIssue(key:string){
+    setBatch(previous=>{
+      if(!previous||previous.scope!==batchScope)return previous;
+      const keys=previous.keys.includes(key)?previous.keys.filter(item=>item!==key):previous.keys.length<batchLimit?[...previous.keys,key]:previous.keys;
+      return {...previous,keys};
+    });
+  }
   const [emptyPanelBoard,setEmptyPanelBoard]=useState<string>();
   // Only a successful, completed board read can invalidate selection. Search
   // filters and failed refreshes must not discard the currently open issue.
@@ -207,6 +221,7 @@ function DashboardBody({host,theme,layout,navigation}:PluginScreenProps){
   const showEmptyPanel=presentation==='panel'&&(selectionGone||(!selected&&emptyPanelBoard===sprintKey));
   const detailNav=issueNavigation(filtered,columns,currentIssue?.key??'');
   const goToIssue=(issue:typeof currentIssue,direction:'previous'|'next')=>{if(issue&&data?.selectedSprintId){setFocusDirection(direction);setPanelCollapsed(false);if(layout.compact){const index=columns.findIndex(column=>column.statusIds.includes(issue.statusId));if(index>=0)updateBoard(sprintKey,{columnKey:columnKeys[index]});}setSelected({boardKey:sprintKey,issue,sprintId:data.selectedSprintId,site:data.site});}};
+  const hiddenCount=selection?.keys.filter(key=>!filtered.some(issue=>issue.key===key)).length??0;
   const renderToolbar=(filterActions:import('react').ReactNode)=>(
 
       <SavedBoards theme={theme} compact={layout.compact} onSelected={()=>setSelected(undefined)}>
@@ -221,12 +236,26 @@ function DashboardBody({host,theme,layout,navigation}:PluginScreenProps){
             {[{label:'Follow active sprint',value:'auto'},...data.sprints.filter(s=>s.state==='active'||s.state==='future').sort((a,b)=>Number(b.state==='active')-Number(a.state==='active')||b.id-a.id).map(s=>({label:`${s.name} · ${s.state}`,value:String(s.id)}))].map(option=><Pressable key={option.value} accessibilityRole="button" accessibilityState={{selected:option.value===(sprint===undefined?'auto':String(sprint))}} disabled={preferences.status!=='ready'||preferences.saving} onPress={()=>{void setSprint(option.value==='auto'?undefined:Number(option.value));setSprintMenu(false);}} style={({pressed})=>({minHeight:layout.compact?44:34,paddingHorizontal:8,flexDirection:'row',alignItems:'center',gap:8,borderRadius:radii.menuItem,backgroundColor:pressed?theme.colors.surface2:'transparent'})}><View style={{width:16}}>{option.value===(sprint===undefined?'auto':String(sprint))?<Icon name="Check" size={15} color={theme.colors.accent}/>:null}</View><Text style={{...text,fontSize:13,flex:1}}>{option.label}</Text></Pressable>)}
           </ScrollView></OverlayMenu>
         </View>:null}
-        <View style={{flexGrow:1,flexBasis:280,minWidth:0,maxWidth:'100%',minHeight:layout.compact?44:34,flexDirection:'row',alignItems:'center',gap:8,paddingLeft:12,borderRadius:radii.control,borderWidth:1,borderColor:searchFocused?theme.colors.accent:theme.colors.border,backgroundColor:theme.colors.surface1}}>
+        <View style={{flexDirection:'row',alignItems:'center',gap:4,flexGrow:1,flexBasis:layout.compact?'100%':280,minWidth:0,maxWidth:'100%'}}>
+        <View style={{flexGrow:1,flexBasis:0,minWidth:0,maxWidth:'100%',minHeight:layout.compact?44:34,flexDirection:'row',alignItems:'center',gap:8,paddingLeft:12,borderRadius:radii.control,borderWidth:1,borderColor:searchFocused?theme.colors.accent:theme.colors.border,backgroundColor:theme.colors.surface1}}>
           <Icon name="Search" size={16} color={theme.colors.foregroundMuted}/>
           <TextInput accessibilityLabel="Search issues" value={search} onChangeText={setSearch} onFocus={()=>setSearchFocused(true)} onBlur={()=>setSearchFocused(false)} autoCapitalize="none" autoCorrect={false} placeholder="Search issue key or title…" placeholderTextColor={theme.colors.foregroundMuted} style={{...text,flex:1,minWidth:0,minHeight:layout.compact?44:34,fontSize:13,paddingVertical:6,paddingRight:12}}/>
           {search?<Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={()=>setSearch('')} style={{width:34,height:34,alignItems:'center',justifyContent:'center'}}><Icon name="X" size={16} color={theme.colors.foregroundMuted}/></Pressable>:null}
         </View>
       {filterActions}
+      {data?<OperationsMenu theme={theme} site={data.site}/>:null}
+      {data?.selectedSprintId?<OverlayMenu title="Bulk actions" theme={theme} align="end" preferredWidth={420} maxHeight={520} open={bulkMenu} onOpenChange={open=>{setBulkMenu(open);if(!open)setBatch(undefined);}} trigger={toggle=><IconAction dense theme={theme} icon="SquareDashedMousePointer" label="Bulk actions" expanded={bulkMenu} badge={selection?.keys.length} tooltip={selection?.keys.length?'Bulk actions':selection?'Exit selection mode':'Select issues for bulk actions'} onPress={()=>{
+        if(selection?.keys.length)toggle();
+        else setBatch(selection?undefined:{scope:batchScope,keys:[]});
+      }}/>}>
+        {selection?<><View style={{flexDirection:'row',alignItems:'center',gap:8}}>
+          <Text accessibilityLiveRegion="polite" style={{...muted,fontSize:12,flex:1}}>{selection.keys.length} of {batchLimit} selected{hiddenCount?' · '+hiddenCount+' outside current results':''} · Read-only preview</Text>
+          <IconAction dense theme={theme} icon="ListX" label="Clear selection" disabled={!selection.keys.length} onPress={()=>{setBulkMenu(false);setBatch({...selection,keys:[]});}}/>
+        </View>
+        {!board.error?<BatchReview key={JSON.stringify([batchScope,selection.keys.map(key=>[filtered.find(i=>i.key===key),data.issues.some(i=>i.key===key)]),data.columns])} theme={theme} keys={selection.keys} visible={filtered} board={data} revision={revision} refreshing={board.isFetching}/>:<Text style={muted}>Refresh the board to preview changes.</Text>}
+        </>:null}
+      </OverlayMenu>:null}
+      </View>
       </SavedBoards>
   );
   return <View style={{flex:1,minHeight:0,backgroundColor:theme.colors.surface0}}>
@@ -242,11 +271,14 @@ function DashboardBody({host,theme,layout,navigation}:PluginScreenProps){
           <Action theme={theme} icon="Settings2" label="Settings" onPress={()=>{setMappingProject(undefined);setEditing(true);}}/>
         </View>
       </View>
-      {!layout.compact?<Text style={{...muted,fontSize:11}}>Keyboard: / search · J next issue · K previous issue · Enter open focused issue</Text>:null}
+      <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
+      {!layout.compact?<Text style={{...muted,fontSize:11,flexShrink:1}}>{selection?'Keyboard: / search · Tab focus issue · Space select or clear':'Keyboard: / search · J next issue · K previous issue · Enter open focused issue'}</Text>:null}
+      {data?<View style={{marginLeft:'auto',flexDirection:'row',alignItems:'center',gap:12}}><Text style={{...muted,fontSize:11,fontVariant:['tabular-nums']}}>{`${filtered.length} of ${data.issues.length}`} issues</Text><View style={{flexDirection:'row',alignItems:'center',gap:5}}><View style={{width:12,height:12,flexShrink:0,alignItems:'center',justifyContent:'center'}}>{board.isFetching?<ActivityIndicator size={12} color={theme.colors.accent}/>:<Icon name="Clock3" size={12} color={theme.colors.foregroundMuted}/>}</View><Text style={{...muted,fontSize:11,fontVariant:['tabular-nums']}}>Updated {new Date(data.checkedAt).toLocaleTimeString()}</Text></View></View>:null}</View>
       {data?.workspaceWarning?<Text accessibilityRole="alert" style={{...muted,fontSize:13}}>{data.workspaceWarning}</Text>:null}
       {<BoardFilterBar resetKey={sprintKey} theme={theme} issues={data?.issues??[]} filters={filters} search={search} onChange={(filters,search)=>updateBoard(sprintKey,{filters,search})} views={preferences.status==='ready'?preferences.values.viewsByBoard[sprintKey]??[]:[]} disabled={preferences.status!=='ready'||preferences.saving} onSave={async views=>preferences.status==='ready'&&await preferences.save({...preferences.values,viewsByBoard:{...preferences.values.viewsByBoard,[sprintKey]:views}},preferences.revision)} renderToolbar={renderToolbar}/>}
-      {data?<View style={{flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:12}}><Text style={{...muted,fontSize:11,fontVariant:['tabular-nums']}}>{`${filtered.length} of ${data.issues.length}`} issues</Text><View style={{flexDirection:'row',alignItems:'center',gap:5}}><View style={{width:12,height:12,flexShrink:0,alignItems:'center',justifyContent:'center'}}>{board.isFetching?<ActivityIndicator size={12} color={theme.colors.accent}/>:<Icon name="Clock3" size={12} color={theme.colors.foregroundMuted}/>}</View><Text style={{...muted,fontSize:11,fontVariant:['tabular-nums']}}>Updated {new Date(data.checkedAt).toLocaleTimeString()}</Text></View><OperationsMenu theme={theme} site={data.site}/></View>:null}
+
     </View>
+
     {settings.status==='error'||settings.status==='invalid'?<Text accessibilityRole="alert" style={text}>Connection settings could not be loaded. Open Settings to retry.</Text>:null}
     {filters.activity?.length&&activity.isFetching?<Text style={muted}>Updating activity filters…</Text>:null}
     {filters.activity?.length&&Object.values(activity.data??{}).some(value=>value.state==='unavailable')?<Text style={muted}>Some workspace activity is unavailable. Those issues only match workspace-presence filters.</Text>:null}
@@ -269,7 +301,7 @@ function DashboardBody({host,theme,layout,navigation}:PluginScreenProps){
           {hovered?<View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:0,right:0,borderRadius:columnGeometry.radius,backgroundColor:'rgba(0,0,0,0.08)'}}/>:null}
           <View style={{flexDirection:'row',justifyContent:'space-between',gap:8}}><Text style={{...text,fontWeight:'400',flex:1}}>{c.name}</Text><Text style={muted}>{issues.length}</Text></View>
           <ScrollView testID={`board-column-${index}`} scrollEnabled={!layout.compact} style={layout.compact?undefined:{flex:1,minHeight:0}} contentContainerStyle={{gap:10,paddingBottom:8}}>
-            {issues.map(i=><DragIssue key={i.key} issueKey={i.key} statusId={i.statusId} existingWorkspace={!!i.linkedWorkspace}><IssueCard display={display.values} jiraUrl={`${data!.site}/browse/${encodeURIComponent(i.key)}`} activity={i.linkedWorkspace?activity.data?.[activityKey(i.linkedWorkspace)]:undefined} selected={selected?.issue.key===i.key} search={search} startAvailable={true} detailsAvailable={true} readOnly={twgReadOnly} onOpenDetails={()=>{setFocusDirection(undefined);setPanelCollapsed(false);setSelected({boardKey:sprintKey,issue:i,sprintId:data!.selectedSprintId!,site:data!.site});}} hostId={host.id} key={i.key} issue={i} mappingReady={projectMappings.status==='ready'} onConfigureMapping={projectMappings.status==='ready'&&!projectMappings.values.items.some(m=>m.jiraProjectKey===i.projectKey)?()=>{setMappingProject(i.projectKey);setEditing(true);}:undefined} theme={theme} navigation={navigation} sprintId={data!.selectedSprintId!} onOpenJira={()=>{setLinkError(undefined);void openExternal(`${data!.site}/browse/${encodeURIComponent(i.key)}`).catch(()=>setLinkError('Could not open Jira. Please try again.'));}} onStarted={()=>void board.refetch()}/></DragIssue>)}
+            {issues.map(i=>selection?<SelectableIssue key={i.key} theme={theme} issue={i} checked={selection.keys.includes(i.key)} disabled={selection.keys.length>=batchLimit&&!selection.keys.includes(i.key)} toggle={()=>toggleBatchIssue(i.key)}/>:<DragIssue key={i.key} issueKey={i.key} statusId={i.statusId} existingWorkspace={!!i.linkedWorkspace}><IssueCard display={display.values} jiraUrl={`${data!.site}/browse/${encodeURIComponent(i.key)}`} activity={i.linkedWorkspace?activity.data?.[activityKey(i.linkedWorkspace)]:undefined} selected={selected?.issue.key===i.key} search={search} startAvailable={true} detailsAvailable={true} readOnly={twgReadOnly} onOpenDetails={()=>{setFocusDirection(undefined);setPanelCollapsed(false);setSelected({boardKey:sprintKey,issue:i,sprintId:data!.selectedSprintId!,site:data!.site});}} hostId={host.id} key={i.key} issue={i} mappingReady={projectMappings.status==='ready'} onConfigureMapping={projectMappings.status==='ready'&&!projectMappings.values.items.some(m=>m.jiraProjectKey===i.projectKey)?()=>{setMappingProject(i.projectKey);setEditing(true);}:undefined} theme={theme} navigation={navigation} sprintId={data!.selectedSprintId!} onOpenJira={()=>{setLinkError(undefined);void openExternal(`${data!.site}/browse/${encodeURIComponent(i.key)}`).catch(()=>setLinkError('Could not open Jira. Please try again.'));}} onStarted={()=>void board.refetch()}/></DragIssue>)}
             {!issues.length?<Text style={{...muted,paddingVertical:12}}>{search?'No matching issues':'No issues'}</Text>:null}
           </ScrollView>
         </View>}</DropColumn>;
