@@ -1016,7 +1016,13 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
         {filterActions}
         {data?.selectedSprintId ? (
           <AttentionInbox
-            key={inboxScope}
+            key={JSON.stringify([inboxScope, revision, data.selectedSprintId])}
+            mappings={projectMappings.status === 'ready' ? projectMappings.values.items : []}
+            mappingRevision={projectMappings.status === 'ready' ? projectMappings.revision : ''}
+            revision={revision}
+            sprintId={data.selectedSprintId}
+            readOnly={twgReadOnly}
+            observedAt={activity.dataUpdatedAt}
             scope={inboxScope}
             issues={data.issues}
             activity={activity.data}

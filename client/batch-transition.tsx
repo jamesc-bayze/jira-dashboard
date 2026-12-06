@@ -65,7 +65,9 @@ export function BatchTransitionInputs({
   theme,
   disabled,
   onChange,
+  alwaysChoose = false,
 }: {
+  alwaysChoose?: boolean;
   issueKey: string;
   move: MoveReview;
   theme: SettingsTheme;
@@ -75,7 +77,7 @@ export function BatchTransitionInputs({
   const option = selectedTransition(move);
   return (
     <View style={{ gap: 6 }}>
-      {move.options.length > 1 ? (
+      {alwaysChoose || move.options.length > 1 ? (
         <View
           accessibilityRole="radiogroup"
           accessibilityLabel={'Transition for ' + issueKey}

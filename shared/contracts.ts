@@ -41,7 +41,13 @@ export const issueSchema = z.object({
   statusId: z.string(),
   status: z.string(),
   statusCategory: z.string().optional(),
-  linkedWorkspace: z.object({ workspaceId: z.string(), agentId: z.string().optional() }).optional(),
+  linkedWorkspace: z
+    .object({
+      workspaceId: z.string(),
+      agentId: z.string().optional(),
+      projectId: z.string().optional(),
+    })
+    .optional(),
   parent: z.object({ key: z.string(), summary: z.string() }).nullable().default(null),
   fixVersions: z.array(z.string()).default([]),
   labels: z.array(z.string()).default([]),
@@ -87,6 +93,7 @@ export const mappingSchema = z
     startWorkStatusId: z.string().regex(/^\d*$/).optional(),
     autoUpdateJira: z.boolean().default(true),
     labelIssueType: z.boolean().default(true),
+    reviewOnCompletion: z.boolean().optional(),
   })
   .overwrite((item) => {
     // Paseo validates parsed settings as JSON; cleared optional keys must be absent.

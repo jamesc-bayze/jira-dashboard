@@ -55,3 +55,24 @@ test('workspace availability excludes removed and archiving workspaces, but not 
     /offline/,
   );
 });
+
+test('completion provenance requires a saved destination for the same site and issue', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'jira-completion-'));
+  const site = 'https://example.atlassian.net';
+  try {
+    for (const [key, issueKey] of [
+      ['TEST-1', 'TEST-1'],
+      ['TEST-2', 'TEST-1'],
+    ]) {
+      await writeFile(
+        join(dir, workIdentity(site, key).key + '.json'),
+        JSON.stringify({ site, issueKey, workspaceId: 'w', agentId: 'a', projectId: 'dest' }),
+      );
+    }
+    const links = await readBoardWorkspaceLinks(dir, site, ['TEST-1', 'TEST-2']);
+    assert.equal(links['TEST-1'].projectId, 'dest');
+    assert.equal(links['TEST-2'].projectId, undefined);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

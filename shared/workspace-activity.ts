@@ -5,6 +5,7 @@ export type WorkspaceActivity = {
   source: 'agent' | 'workspace';
   updatedAt?: string;
   activityAt?: string;
+  turnId?: string;
   agentId?: string;
   requiresAttention?: boolean;
   done?: boolean;
@@ -19,6 +20,7 @@ type Agent = {
   requiresAttention?: boolean;
   updatedAt: string;
   lastActivityAt?: string;
+  activeTurn?: { turnId: string } | null;
   archivedAt?: string | null;
 };
 type Workspace = {
@@ -50,6 +52,7 @@ export function agentActivity(agent: Agent): WorkspaceActivity {
     agentId: agent.id,
     updatedAt: agent.updatedAt,
     activityAt: agent.lastActivityAt,
+    turnId: agent.activeTurn?.turnId,
     requiresAttention: agent.requiresAttention,
   };
 }

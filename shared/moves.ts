@@ -1,3 +1,4 @@
+import { completionContext } from './completion-review';
 import { transitionField } from './transition-fields';
 import { z } from 'zod';
 import { defineRpc } from '@getpaseo/plugin';
@@ -47,8 +48,9 @@ const reviewedOption = transitionOption.extend({ review: z.string() });
 export type ReviewedOption = z.infer<typeof reviewedOption>;
 export const previewTransitions = defineRpc({
   name: 'issue.transitions.preview',
-  input: transitionContext,
+  input: transitionContext.extend({ completion: completionContext.optional() }),
   output: z.object({
+    completionOperationId: z.string().uuid().optional(),
     sourceStatusId: z.string(),
     options: z.array(reviewedOption),
   }),
@@ -63,7 +65,7 @@ const reviewedMove = transitionContext.extend({
 });
 export const applyTransition = defineRpc({
   name: 'issue.transitions.apply',
-  input: reviewedMove,
+  input: reviewedMove.extend({ completion: completionContext.optional() }),
   output: z.object({ operation: operationReceipt, errorMessage: z.string().optional() }),
 });
 const batchRow = reviewedMove.omit({ connectionRevision: true, sprintId: true });

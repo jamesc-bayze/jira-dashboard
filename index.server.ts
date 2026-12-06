@@ -9,7 +9,9 @@ import {
 import { inspectFields, prepareFieldEdit, fieldReview } from './server/field-edits';
 import { restFieldEditor } from './server/rest-field-edits';
 import { draftIdentity } from './server/draft-identity';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
+import type { CompletionContext } from './shared/completion-review';
+import { activityKey, readWorkspaceActivity } from './shared/workspace-activity';
 import { createOperations } from './server/operations';
 import { fileReceiptStorage, receiptDirectory } from './server/operation-storage';
 import { OperationFailure } from './server/operation-errors';
@@ -406,27 +408,94 @@ export default function contribute(server: PluginServerContext) {
     const adapter = await transitionAdapter(config);
     return discoverTransitions(config, key, sprintId, adapter.readBoard, adapter.session);
   }
-  server.handle(previewTransitions, async ({ connectionRevision, key, sprintId }, { paseo }) => {
-    const { scope, config } = await operationContext(connectionRevision, true);
-    return queue(paseo).read(scope, async () => {
-      const { issue, options } = await transitions(config, key, sprintId);
-      return {
-        sourceStatusId: issue.statusId,
-        options: options.map((option) => ({
-          ...option,
-          review: transitionReview(scope, sprintId, issue, option),
-        })),
-      };
-    });
-  });
+  async function verifyCompletion(
+    paseo: Parameters<typeof boardWorkspaceLinks>[0],
+    config: Parameters<typeof transitions>[0],
+    key: string,
+    event: CompletionContext,
+  ) {
+    const saved = await projectMappings.read();
+    const linked = (await boardWorkspaceLinks(paseo, config, [key])).links[key];
+    if (
+      saved.status !== 'ready' ||
+      saved.revision !== event.mappingRevision ||
+      !saved.values.items.some(
+        (m) =>
+          m.reviewOnCompletion &&
+          m.jiraProjectKey === key.split('-')[0] &&
+          m.paseoProjectId === event.projectId,
+      ) ||
+      !linked ||
+      !('projectId' in linked) ||
+      linked.workspaceId !== event.workspaceId ||
+      linked.agentId !== event.agentId ||
+      linked.projectId !== event.projectId
+    )
+      throw Error('The workspace or mapping changed. Refresh the board.');
+    const activity = (await readWorkspaceActivity(paseo, [event]))[activityKey(event)];
+    if (
+      activity.state !== 'finished' ||
+      (activity.activityAt ?? activity.updatedAt) !== event.finishedAt ||
+      (event.turnId && activity.turnId && event.turnId !== activity.turnId)
+    )
+      throw Error('Agent activity changed. This completion is no longer available for review.');
+  }
+  function completionId(scope: OperationScope, key: string, event: CompletionContext) {
+    const hex = createHash('sha256')
+      .update(
+        JSON.stringify([
+          scope.site,
+          scope.accountId,
+          key,
+          event.workspaceId,
+          event.agentId,
+          event.turnId ?? event.finishedAt,
+        ]),
+      )
+      .digest('hex');
+    return (
+      hex.slice(0, 8) +
+      '-' +
+      hex.slice(8, 12) +
+      '-4' +
+      hex.slice(13, 16) +
+      '-a' +
+      hex.slice(17, 20) +
+      '-' +
+      hex.slice(20, 32)
+    );
+  }
+  server.handle(
+    previewTransitions,
+    async ({ connectionRevision, key, sprintId, completion }, { paseo }) => {
+      const { scope, config } = await operationContext(connectionRevision, true);
+      return queue(paseo).read(scope, async () => {
+        if (completion) await verifyCompletion(paseo, config, key, completion);
+        const { issue, options } = await transitions(config, key, sprintId);
+        return {
+          ...(completion ? { completionOperationId: completionId(scope, key, completion) } : {}),
+          sourceStatusId: issue.statusId,
+          options: options.map((option) => ({
+            ...option,
+            review: transitionReview(scope, sprintId, issue, option),
+          })),
+        };
+      });
+    },
+  );
   server.handle(applyTransition, async (input, { paseo }) => {
     const { scope, config } = await operationContext(input.connectionRevision, true);
+    if (input.completion && input.operationId !== completionId(scope, input.key, input.completion))
+      throw Error('Review this completion again.');
     return applyReviewedTransition(
       queue(paseo),
       scope,
       input,
       () => transitions(config, input.key, input.sprintId),
-      () => verifyOperation(scope),
+      async () => {
+        await verifyOperation(scope);
+        if (input.completion) await verifyCompletion(paseo, config, input.key, input.completion);
+      },
     );
   });
   server.handle(

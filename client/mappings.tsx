@@ -460,6 +460,20 @@ function MappingEditor({
                         onValueChange={(labelIssueType) => update(index, { labelIssueType })}
                       />
                     </SettingsRow>
+                    <SettingsRow
+                      theme={theme}
+                      label="Review Jira status after completion"
+                      hint="Offer a status review in the attention inbox when this board observes the agent finish. You choose and confirm the transition."
+                    >
+                      <ThemedSwitch
+                        theme={theme}
+                        accessibilityLabel={`Review Jira status after completion for ${item.name || 'this mapping'}`}
+                        value={item.reviewOnCompletion ?? false}
+                        onValueChange={(enabled) =>
+                          update(index, { reviewOnCompletion: enabled || undefined })
+                        }
+                      />
+                    </SettingsRow>
                     <StartStatusSelect
                       projectKey={item.jiraProjectKey}
                       value={item.startWorkColumn}

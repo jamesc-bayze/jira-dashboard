@@ -71,3 +71,9 @@ PRs are stacked so each diff contains only its own improvement:
 7. [#37](https://github.com/mbranicky/jira-dashboard/pull/37): mobile navigation and final integration verification, based on #36.
 
 Merge only when separately authorized, in order, retargeting each next PR to main and checking its new merge result. Do not delete a base branch while another open PR depends on it. Version remains 1.1.0; no tag or npm publication accompanies this work.
+
+### Review Jira status after an agent finishes
+
+In **Settings → Project mappings**, expand a destination and enable **Review Jira status after completion**. The setting is off by default. For a ticket started through that mapping, the attention inbox offers **Review status** when the open board observes its linked agent change from working to finished. Open the workspace to inspect the work, choose a Jira transition and its required values, then confirm. **Dismiss** discards the suggestion locally.
+
+The board polls activity while visible. Opening or reconnecting establishes a fresh baseline. Short runs between polls and work completed while the board was closed can be missed. If Paseo provides no turn ID, the plugin relies on consecutive observations in this session. Discovered workspaces and ambiguous links remain eligible for ordinary inbox activity only. A connection with writes disabled explains the restriction in the inbox. Jira operations tracks submitted moves and uncertain delivery.

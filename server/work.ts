@@ -438,7 +438,7 @@ export async function boardWorkspaceLinks(paseo: PaseoApi, config: Connection, k
   }
 }
 export async function readBoardWorkspaceLinks(dir: string, site: string, keys: string[]) {
-  const links: Record<string, { workspaceId: string; agentId?: string }> = {};
+  const links: Record<string, { workspaceId: string; agentId?: string; projectId?: string }> = {};
   await Promise.all(
     keys.map(async (key) => {
       try {
@@ -448,6 +448,9 @@ export async function readBoardWorkspaceLinks(dir: string, site: string, keys: s
         if (typeof state.workspaceId === 'string' && state.workspaceId)
           links[key] = {
             workspaceId: state.workspaceId,
+            ...(state.site === site && state.issueKey === key && typeof state.projectId === 'string'
+              ? { projectId: state.projectId }
+              : {}),
             ...(typeof state.agentId === 'string' && state.agentId
               ? { agentId: state.agentId }
               : {}),
@@ -513,7 +516,7 @@ export async function discoverBoardWorkspaces(paseo: PaseoApi, keys: string[]) {
 export async function mergeDiscoveredWorkspaces(
   paseo: PaseoApi,
   keys: string[],
-  links: Record<string, { workspaceId: string; agentId?: string }>,
+  links: Record<string, { workspaceId: string; agentId?: string; projectId?: string }>,
 ) {
   try {
     const discovered = await discoverBoardWorkspaces(
