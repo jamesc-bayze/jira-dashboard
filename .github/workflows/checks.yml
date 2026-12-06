@@ -24,6 +24,8 @@ jobs:
       - name: Build the packed plugin from a clean extraction
         run: node scripts/check-packed-build.mjs
       - run: npm ci
+      - name: Check formatting
+        run: npm run format:check
       - run: python3 -B scripts/test_npm_release.py
       - run: npm run check
       - run: npm run test:ui

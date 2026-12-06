@@ -1,5 +1,9 @@
 # Testing Jira Sprint Workspace
 
+## Formatting
+
+Run `npm run format` to apply the repository’s pinned Prettier version or `npm run format:check` to list files that need formatting. Editors with Prettier support can use the project configuration on save. The minimum-Paseo CI job checks formatting on each pull request.
+
 ## DEV-35 shared operation feedback — 2026-12-05
 
 Implemented on `codex/dev-35-operation-feedback`, based on main `1b6aba8`. See [operation behavior and host persistence](DEV-35_OPERATIONS.md) for user recovery, storage bounds and the shared queue contract.
