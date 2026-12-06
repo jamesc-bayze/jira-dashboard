@@ -1,13 +1,13 @@
 export type ActivityState='attention'|'working'|'needs-input'|'finished'|'failed'|'idle'|'unavailable';
-export type WorkspaceActivity={state:ActivityState;source:'agent'|'workspace';updatedAt?:string;agentId?:string;requiresAttention?:boolean;done?:boolean};
+export type WorkspaceActivity={state:ActivityState;source:'agent'|'workspace';updatedAt?:string;activityAt?:string;agentId?:string;requiresAttention?:boolean;done?:boolean};
 export type ActivityLink={workspaceId:string;agentId?:string};
-type Agent={id:string;workspaceId?:string;status:string;pendingPermissions:unknown[];attentionReason?:string|null;requiresAttention?:boolean;updatedAt:string;archivedAt?:string|null};
+type Agent={id:string;workspaceId?:string;status:string;pendingPermissions:unknown[];attentionReason?:string|null;requiresAttention?:boolean;updatedAt:string;lastActivityAt?:string;archivedAt?:string|null};
 type Workspace={id:string;status:string;activityAt:string|null;archivingAt?:string|null};
 export type ActivityReader={agents:{ref:(id:string)=>{refresh:()=>Promise<{agent:Agent}|null>}};workspaces:{ref:(id:string)=>{refresh:()=>Promise<Workspace|null>}}};
 export const activityKey=(link:ActivityLink)=>JSON.stringify([link.workspaceId,link.agentId??'']);
 export function agentActivity(agent:Agent):WorkspaceActivity{
  const state=agent.pendingPermissions.length||agent.attentionReason==='permission'?'needs-input':agent.status==='error'||agent.attentionReason==='error'?'failed':agent.status==='running'||agent.status==='initializing'?'working':agent.attentionReason==='finished'?'finished':'idle';
- return {state,source:'agent',agentId:agent.id,updatedAt:agent.updatedAt,requiresAttention:agent.requiresAttention};
+ return {state,source:'agent',agentId:agent.id,updatedAt:agent.updatedAt,activityAt:agent.lastActivityAt,requiresAttention:agent.requiresAttention};
 }
 // Read metadata only for linked workspaces. Bound concurrency and isolate failures;
 // never read timelines, infer completion from idle, or propagate provider errors.

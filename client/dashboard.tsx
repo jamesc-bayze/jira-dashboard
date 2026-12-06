@@ -2,6 +2,7 @@ import {ThemedSwitch} from './settings-ui';
 import {fieldStyle,useControlHeight} from './design';
 import {DetailsPanel} from './details-panel';
 import {StartWorkProvider} from './start-work-state';
+import {AttentionInbox} from './attention-inbox';
 import {IconAction} from './icon-action';
 import {OperationsProvider,OperationsMenu,useOperations} from './operations';
 import {radii,columnGeometry} from './radii';
@@ -232,7 +233,8 @@ function DashboardBody({host,theme,layout,navigation}:PluginScreenProps){
   const currentIssue=selected&&(data?.selectedSprintId===selected.sprintId?data.issues.find(i=>i.key===selected.issue.key):undefined)||selected?.issue;
   const showEmptyPanel=presentation==='panel'&&(selectionGone||(!selected&&emptyPanelBoard===sprintKey));
   const detailNav=issueNavigation(filtered,columns,currentIssue?.key??'');
-  const goToIssue=(issue:typeof currentIssue,direction:'previous'|'next')=>{if(issue&&data?.selectedSprintId){setFocusDirection(direction);setPanelCollapsed(false);if(layout.compact){const index=columns.findIndex(column=>column.statusIds.includes(issue.statusId));if(index>=0)updateBoard(sprintKey,{columnKey:columnKeys[index]});}setSelected({boardKey:sprintKey,issue,sprintId:data.selectedSprintId,site:data.site});}};
+  const goToIssue=(issue:typeof currentIssue,direction?:'previous'|'next')=>{if(issue&&data?.selectedSprintId){setFocusDirection(direction);setPanelCollapsed(false);if(layout.compact){const index=columns.findIndex(column=>column.statusIds.includes(issue.statusId));if(index>=0)updateBoard(sprintKey,{columnKey:columnKeys[index]});}setSelected({boardKey:sprintKey,issue,sprintId:data.selectedSprintId,site:data.site});}};
+  const inboxScope='jira-attention:v1:'+JSON.stringify([host.id,data?.site,data?.user.displayName]);
   const hiddenCount=selection?.keys.filter(key=>!filtered.some(issue=>issue.key===key)).length??0;
   const renderToolbar=(filterActions:import('react').ReactNode)=>(
 
@@ -255,6 +257,7 @@ function DashboardBody({host,theme,layout,navigation}:PluginScreenProps){
           {search?<Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={()=>setSearch('')} style={{width:34,height:34,alignItems:'center',justifyContent:'center'}}><Icon name="X" size={16} color={theme.colors.foregroundMuted}/></Pressable>:null}
         </View>
       {filterActions}
+      {data?.selectedSprintId?<AttentionInbox key={inboxScope} scope={inboxScope} issues={data.issues} activity={activity.data} loading={activity.isLoading} stale={activity.isError||board.isError} theme={theme} navigation={navigation} openIssue={goToIssue}/>:null}
       {data?<OperationsMenu theme={theme} site={data.site}/>:null}
       {data?.selectedSprintId?<OverlayMenu title="Bulk actions" theme={theme} align="end" preferredWidth={420} maxHeight="viewport" open={bulkMenu} onOpenChange={setBulkMenu} trigger={toggle=><IconAction dense theme={theme} icon="SquareDashedMousePointer" label="Bulk actions" expanded={bulkMenu} badge={selection?.keys.length} tooltip={selection?.keys.length?'Bulk actions':selection?'Exit selection mode':'Select issues for bulk actions'} onPress={()=>{
         if(selection?.keys.length)toggle();
