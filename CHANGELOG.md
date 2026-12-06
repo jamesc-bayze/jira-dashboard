@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## 2.0.0
+
+- Review assigned issues in the Attention inbox. Mappings can opt into a Jira status review after an agent finishes.
+- Edit issue summaries, priorities, labels, due dates and assignees. Preview bulk field edits and review each issue’s transition before a bulk move.
+- Review Jira-only moves and track queued, confirmed, failed and uncertain changes in Jira operations. Check an uncertain delivery before trying again.
+- Browse paginated worklogs, record time manually or start a local timer. Review the issue, account, duration and estimate behavior before submitting. Interrupted timers pause for review, and multi-day intervals can be split by date.
+- Inspect connection checks and issue-specific action permissions in Settings. REST, Atlassian MCP and Teamwork Graph CLI remain available on Paseo 0.18.x and 0.19.x.
+- Refresh the dark-theme dashboard, settings and documentation gallery, including new previews of the inbox, bulk review and worklogs.
+- Improve Start work and MCP credential storage on Windows hosts. Handle missing attachment fields and first-upload responses in MCP.
 
 - Recognize existing active workspaces by an exact, unique Jira issue key across all Paseo projects when refreshing the sprint. Creation mappings no longer hide work created elsewhere before an issue entered the sprint. Preserve saved links and leave ambiguous matches unresolved.
 

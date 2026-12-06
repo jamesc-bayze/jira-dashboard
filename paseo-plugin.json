@@ -12,11 +12,11 @@
   ],
   "media": [
     "assets/dashboard.png",
+    "assets/attention-inbox.png",
+    "assets/bulk-review.png",
+    "assets/worklog-review.png",
     "assets/details.png",
-    "assets/agent-states.png",
     "assets/project-chooser.png",
-    "assets/mappings.png",
-    "assets/filters.png",
     "assets/mobile.png"
   ]
 }

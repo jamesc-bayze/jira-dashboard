@@ -58,24 +58,29 @@ try {
     const text = data.toString('utf8');
     // Exact digests of visually reviewed public media; replacements require review again.
     const reviewedMedia = {
-      'assets/move-pending.png': '7589bb4ca56d94ba2040ba582b79d60fa947593cb6b30a75d3e7e59d4e298e86',
+      'assets/move-pending.png': '24687434a7d165c82564cb4a8e3aae1e041d7c207de67fd2107227c24901ed7e',
       'assets/mapping-labels.png':
-        'da6cc4a0a9fb9e84be7151a9dd9c024690dd313b723a07b8819c3197f61c414a',
+        'c5a45bb744d05eb06a1e85eef3d2592d49240dea6db43f71dca50ca407478e5b',
       'assets/project-chooser.png':
-        'a64f92559923a90efe1c564fc8f705877520ab8f8671d2eb13b0d81e7f015ff5',
+        'b9a6d367f7066b5a4e1e1a03a090926fb03843c4ef5837dfdfd286195797f8a0',
       'assets/mappings.png': 'e410da509b2aa5ec3ae91e9d81e7d2b2173729f89ba4d94d41b5338a6c403ae5',
+      'assets/bulk-review.png': '4ff0fabd20b182f7d238c002262cbefc44cba22b023cd8d90df10bd85ac3b92a',
+      'assets/attention-inbox.png':
+        '1bb27d426243b8891a00b92e87657407e9389731c282b5835f950c6049f3d0a4',
+      'assets/worklog-review.png':
+        '5c969f23a978e2c93bb7fc696b17dc9fb6e14bb833645f83f59be2ffe6a07c25',
       'assets/icon.png': '2c809a274cf8d89f5587f97f60b3e4f0315bd52ccadae777c9856d066e50e677',
-      'assets/dashboard.png': '109bc705a77ca667d757abecc86350d8fc3ed23c0fb822f8762bbe06c0147c25',
-      'assets/details.png': '888a710aee2ce93d935f073914ab40ef749ba152ef2ef86317180372babf8eab',
-      'assets/settings.png': '53b38c022850b54dbf8715008c4d1de04943f9de7205bf54f3c8cecc75331f1b',
-      'assets/mobile.png': '984509895e3bc1a205671321299cabe4f5ae53c544b9a7271a742a3e5d47b030',
+      'assets/dashboard.png': '0b2bef9103b6cf43f83dc886a377c4f71439b877e091575977139f15f7afce17',
+      'assets/details.png': 'c0bf0c5e5722d7c9ee1dff799824b0c2bbe39f71d3db97c7dd579917c45f56fe',
+      'assets/settings.png': 'fb2a5643cf774f94fe9e2c82ab029650246836aaecd4df3ea95e87821e444d37',
+      'assets/mobile.png': '8250531e325d51d2502da68fe9fa01796449bdd13b1ee0f425ae470371dcb31b',
       'assets/appearance.png': 'a74321df14dc428f2bbce63dc12b8156299f902178670d393d1300806cb24c11',
-      'assets/filters.png': '0ed86adb7fa7197198213f01a32d56ec6f6b77969add8ff86f328745a9a546cf',
-      'assets/boards.png': 'f3c5d50ba9d2984e5ae8c5ddd85c9c5e69c36ad2d00a8eaa623e865c496c7f5c',
+      'assets/filters.png': '25d776c612dda47839bf3b44a158b2511fa500eab25a906c4b6e0a6dec60e9a8',
+      'assets/boards.png': '95f08a8f8f0484022744cca180fb7df51990086188ed01358d1f4cea46008665',
       'assets/empty-selection.png':
-        '904eec86ea3bbffd2f731bfa7600b1f50a3e279c7ba62003a51668df9ecb3cb6',
-      'assets/transitions.png': 'bf37d834aecf966abbdd9a17d69fd4897c05b7212b7229331ce4694011772ad4',
-      'assets/agent-states.png': '65e11df37d64dfad30d3903c76ee0fd491e89d8862a68fecd5d7dbcf75e4efd6',
+        '444f95610d328e943f84d210a1c31f3f2d9b95361fa6174967678d5fd544cf2f',
+      'assets/transitions.png': '85411d07e7155f1ada37d247adf6b7ea24b84e708b4e23c8b17ed9bf376331fd',
+      'assets/agent-states.png': '1d58cc1783f8fcd2ff4d4a52da466ad0e2b27edbcb4086b5ef3c9b059d2e8c34',
     };
     if (reviewedMedia[file] === createHash('sha256').update(data).digest('hex')) continue;
     if (/(?:^|\/)\.local\/|(?:^|\/)jira\.env$|\.(?:png|jpe?g|webp|zip|pdf|tgz)$/i.test(file))

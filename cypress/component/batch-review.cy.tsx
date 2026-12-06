@@ -321,6 +321,7 @@ it('Shift-click selects a visible range in either direction without highlighting
   const issues = Array.from({ length: 6 }, (_, i) => issue('TEST-' + (i + 1)));
   cy.intercept('POST', '/__rpc/board.read', { ...board, issues });
   mount(<Harness preview />);
+  cy.get('[data-testid="issue-card-TEST-1"]').should('be.visible');
   control('Bulk actions').click();
   checkbox('TEST-1').click();
   checkbox('TEST-5').click();

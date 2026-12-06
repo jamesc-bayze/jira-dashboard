@@ -9,6 +9,15 @@ This file is the source of truth for tracking progress.
 
 Baseline reviewed 2026-11-03: 83 Node tests, 33 Chrome component/capture tests, and both type checks passed; 118 Git candidate files audited; 68 package files checked. Checked means the stated task is complete; partial coverage stays unchecked. Initial Git commit and public release are separate milestones. Do not publish, select a license, or bump the version without the user's direction.
 
+## 2.0.0 workbench release (2026-12-06)
+
+- [x] Synchronize package, shrinkwrap, MCP handshake, README and changelog for 2.0.0.
+- [x] Refresh and visually inspect the dark-theme gallery, including bulk edits, Attention inbox and timer worklog review.
+- [x] Both TypeScript checks and formatting passed. Node tests: 405 passed, two Windows-only skips on macOS. Chrome: 349 passed across 36 specs. Release verifier: 15 passed. Source secret audit and package checks passed.
+- [x] Independently reproduced the 189-file tarball, compared its contents with candidate source and built the extracted package. Installed and reloaded that package in an isolated Paseo 0.19.2 daemon; it reported running. SHA-256: `1134b299c3f14179c5d7333128fadef8ecb50a5c175d642d1f2962bd9c18db76`.
+- [ ] Merge after green PR checks and verify the release artifact against the final main revision.
+- [ ] Tag and publish after approval, then verify the public download and install.
+
 ## 1.4.5 gallery and support-window release (2026-12-04)
 
 - [x] Verify GitHub and npm baseline 1.4.4; prepare exactly one patch increment to 1.4.5.

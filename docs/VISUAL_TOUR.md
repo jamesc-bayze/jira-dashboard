@@ -8,6 +8,20 @@ Read priorities, parent issues, release tags and workspace activity without leav
 
 ![A complete sprint board with seven fictional issues in the current dark theme](../assets/dashboard.png)
 
+## Review and record work
+
+The Attention inbox groups issues waiting for input or inspection. Open the linked workspace from an inbox entry.
+
+![Attention inbox](../assets/attention-inbox.png)
+
+Bulk actions show the current and proposed values for each selected issue before you apply a change.
+
+![Review a bulk label edit](../assets/bulk-review.png)
+
+Worklogs keeps the timer draft beside the issue’s time history. Review each interval and the remaining estimate before submitting.
+
+![Review elapsed time before logging it](../assets/worklog-review.png)
+
 ## Details below the toolbar
 
 The resizable details panel sits beside the columns. Search, sprint and board selection, filters, refresh and settings remain above both areas. The panel and columns scroll independently.

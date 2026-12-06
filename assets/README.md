@@ -10,6 +10,4 @@ Dashboard, details, settings and mobile PNGs show real plugin components with fi
 
 Review new captures visually for clipping and private data before copying them from ignored test-results/ui into assets. Update the exact reviewed SHA-256 digests in scripts/secret-audit.mjs only after that review. Manifest media paths are verified in the distributable package.
 
-Refreshed 2026-11-12 from the current UI. Eight screenshots cover the dashboard, docked details below the toolbar, mobile details, MCP diagnostics, appearance controls, Filters, Manage boards and the empty-selection panel after refresh. The [visual tour](../docs/VISUAL_TOUR.md) explains the additional views. All use fictional data. The settings harness substitutes a native HTML select for Paseo's host-supplied connection dropdown; these are component previews, not pixel-identical host captures.
-
-The ticket-and-play icon PNG and its SVG source are intentionally unchanged. This media-only update does not change the package version or replace assets in the already-published npm release.
+The 2.0.0 gallery includes the Attention inbox, bulk field preview and worklog review. See the [visual tour](../docs/VISUAL_TOUR.md) for all 17 screenshots. To regenerate the gallery, run `npm run test:ui -- --spec cypress/registry/listing.cy.tsx` from the repository root. The settings harness substitutes a native HTML select for the host-supplied connection dropdown.
